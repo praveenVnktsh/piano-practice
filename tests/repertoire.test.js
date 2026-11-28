@@ -27,6 +27,7 @@ const MEASURES = {
   'hot-cross-buns': 4, 'mary-had-a-little-lamb': 8, 'au-clair-de-la-lune': 8, 'when-the-saints': 16, 'old-macdonald': 8,
   'london-bridge': 8, 'yankee-doodle': 8, 'lightly-row': 16, 'jingle-bells': 16, 'brahms-lullaby': 17, 'twinkle-twinkle': 12,
   'ode-to-joy': 16,
+  'swan-lake-theme': 8, 'swan-lake-scene': 8,
   // Grade 1
   'minuet-in-g': 32, 'bach-minuet-anh116': 80, 'bach-minuet-anh113': 64, 'schumann-melodie': 24, 'mozart-minuet-k2': 32,
   'bach-minuet-anh120': 60, 'bach-air-anh131': 32, 'schumann-humming-song': 24,
