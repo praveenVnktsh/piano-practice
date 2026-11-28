@@ -311,6 +311,19 @@
       ]
     },
     {
+      "id": "swan-lake-theme",
+      "title": "Swan Lake (Scene theme, easy)",
+      "composer": "Pyotr Ilyich Tchaikovsky",
+      "difficulty": "easy",
+      "grade": 1,
+      "period": "Romantic",
+      "file": "songs/swan-lake-theme.musicxml",
+      "license": "CC0-1.0",
+      "source": "Piano Practice contributors – easy arrangement of the Scene theme from Swan Lake, Act II (Tchaikovsky, 1876; public domain) (songs/swan-lake-theme.notes)",
+      "sourceUrl": "https://github.com/praveenVnktsh/una-mattina-practice/blob/main/songs/swan-lake-theme.notes",
+      "tempo": 66
+    },
+    {
       "id": "bach-minuet-anh115",
       "title": "Minuet in G minor, BWV Anh. 115",
       "composer": "Johann Sebastian Bach",
@@ -1119,6 +1132,19 @@
         0,
         8
       ]
+    },
+    {
+      "id": "swan-lake-scene",
+      "title": "Swan Lake (Scene, Act II)",
+      "composer": "Pyotr Ilyich Tchaikovsky",
+      "difficulty": "intermediate",
+      "grade": 3,
+      "period": "Romantic",
+      "file": "songs/swan-lake-scene.musicxml",
+      "license": "CC0-1.0",
+      "source": "Piano Practice contributors – arrangement of the Scene theme from Swan Lake, Act II (Tchaikovsky, 1876; public domain) (songs/swan-lake-scene.notes)",
+      "sourceUrl": "https://github.com/praveenVnktsh/una-mattina-practice/blob/main/songs/swan-lake-scene.notes",
+      "tempo": 72
     },
     {
       "id": "bach-prelude-in-c",
