@@ -1,4 +1,4 @@
-// Dev server only: keeps favourites and collections (setlists) on the Mac's disk, shared by every
+// Dev server only: keeps "Working on" (stored as `favourites`) and collections (setlists) on the Mac's disk, shared by every
 // device using this dev server (the iPad on the music stand), like progress-store/plugin.js.
 //
 //   GET /__collections   → {store: 'disk', ...doc}                      (doc shape: ./model.js)

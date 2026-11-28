@@ -4,6 +4,8 @@
 // the warm-up is the next technique requirement — or, for a Beginner who hasn't finished the
 // first lessons (src/lessons/), the next lesson — the reading drill the next reading level, and
 // polished pieces due for review (src/progress/mastery.js) are offered beside your piece.
+// "Your piece" (choosePiece): a learn plan in progress, else the top of the student's Working on
+// folder (src/collections/), else the most recent piece still being learnt, else the path.
 // mountToday(container, {library, open}) → {destroy()}.
 import './today.css';
 import {el, ago} from '../app/dom.js';
@@ -21,6 +23,8 @@ import {describeAction} from '../../teacher/actions.js';
 import {mountIpadLink} from '../app/ipad-link.js';
 import {onMac} from '../app/mac.js';
 import {mountInstallHint} from '../pwa/install-hint.js';
+import {workingOn} from '../collections/model.js';
+import {collections, loadCollections, CHANGE_EVENT as COLLECTIONS_EVENT} from '../collections/store.js';
 
 // "Learn this piece" plans (src/learn/guide.js): Today offers the current step, and asks the
 // player to set it up when the piece opens.
@@ -32,6 +36,44 @@ export function plansInProgress(doc) {
     .filter(([, p]) => p && p.active && p.next)
     .sort((a, b) => (b[1].lastAt || 0) - (a[1].lastAt || 0))
     .map(([songId, plan]) => ({songId, plan}));
+}
+
+/**
+ * Today's "your piece". Pure: {doc (progress), byId(id) → library entry, all: entries, working:
+ * [ids] (Working on, top first), targets: {id: tempo}, path: curriculum(), last: last song id}
+ * → {entry, stat, mastery?, plan?, working?, path?, suggestion?} | null.
+ * Order: a learn plan in progress · the top of Working on · the most recent piece still being
+ * learnt · the next piece on the path · the latest piece · the last piece opened · a first piece.
+ */
+export function choosePiece({doc = null, byId = () => null, all = [], working = [], targets = {}, path = null, last = null} = {}) {
+  const stats = doc ? songStats(doc) : [];
+  const statOf = id => stats.find(s => s.id === id) || null;
+  const masteryOf = id => (doc ? pieceMastery(doc, id, {target: targets[id]}) : null);
+  // A piece being learnt step by step comes first: Today offers its next step.
+  for (const {songId, plan} of plansInProgress(doc)) {
+    const e = byId(songId);
+    if (e) return {entry: e, stat: statOf(songId), mastery: masteryOf(songId), plan};
+  }
+  // The piece the student put at the top of Working on.
+  for (const id of working) {
+    if (isExerciseId(id)) continue;
+    const e = byId(id);
+    if (e) return {entry: e, stat: statOf(id), mastery: statOf(id) ? masteryOf(id) : null, working: true};
+  }
+  // The most recent piece still being learnt (not yet polished).
+  for (const s of stats) {
+    const e = byId(s.id);
+    if (!e) continue;
+    const m = masteryOf(s.id);
+    if (!['polished', 'maintained'].includes(m.status)) return {entry: e, stat: s, mastery: m};
+  }
+  // Everything practised is polished: the next piece on the path, else the latest piece.
+  const pathPiece = path?.next?.piece && byId(path.next.piece.id);
+  if (pathPiece) return {entry: pathPiece, stat: null, path: true};
+  for (const s of stats) { const e = byId(s.id); if (e) return {entry: e, stat: s, mastery: masteryOf(s.id)}; }
+  if (last && !isExerciseId(last) && byId(last)) return {entry: byId(last), stat: null};
+  const first = all.find(e => e.difficulty === 'beginner') || all[0];
+  return first ? {entry: first, stat: null, suggestion: true} : null;
 }
 
 const LAST_KEY = 'piano-practice.last-song';
@@ -151,29 +193,7 @@ export function mountToday(container, {library, open} = {}) {
 
   // ───── what to practise ─────
   function piece(path) {
-    const all = allEntries();
-    const stats = doc ? songStats(doc) : [];
-    const t = targets();
-    // A piece being learnt step by step comes first: Today offers its next step.
-    for (const {songId, plan} of plansInProgress(doc)) {
-      const e = byId(songId);
-      if (e) return {entry: e, stat: stats.find(s => s.id === songId) || null, mastery: pieceMastery(doc, songId, {target: t[songId]}), plan};
-    }
-    // The most recent piece still being learnt (not yet polished).
-    for (const s of stats) {
-      const e = byId(s.id);
-      if (!e) continue;
-      const m = pieceMastery(doc, s.id, {target: t[s.id]});
-      if (!['polished', 'maintained'].includes(m.status)) return {entry: e, stat: s, mastery: m};
-    }
-    // Everything practised is polished: the next piece on the path, else the latest piece.
-    const pathPiece = path?.next.piece && byId(path.next.piece.id);
-    if (pathPiece) return {entry: pathPiece, stat: null, path: true};
-    for (const s of stats) { const e = byId(s.id); if (e) return {entry: e, stat: s, mastery: pieceMastery(doc, s.id, {target: t[s.id]})}; }
-    const last = lsText(LAST_KEY);
-    if (last && !isExerciseId(last) && byId(last)) return {entry: byId(last), stat: null};
-    const first = all.find(e => e.difficulty === 'beginner') || all[0];
-    return first ? {entry: first, stat: null, suggestion: true} : null;
+    return choosePiece({doc, byId, all: allEntries(), working: workingOn(collections()), targets: targets(), path, last: lsText(LAST_KEY)});
   }
 
   function doneToday(now) {
@@ -273,10 +293,11 @@ export function mountToday(container, {library, open} = {}) {
       });
     }
     return card(1, {
-      kind: p.suggestion ? 'A first piece' : p.path ? 'Next on your path' : 'Your piece', title: p.entry.title, titleClass: 'is-work', by: p.entry.composer,
+      kind: p.suggestion ? 'A first piece' : p.path ? 'Next on your path' : p.working ? 'Working on' : 'Your piece', title: p.entry.title, titleClass: 'is-work', by: p.entry.composer,
       desc: p.suggestion ? 'A gentle place to begin: listen once, then play it with one hand.'
         : p.path ? 'Listen once, then learn the first bars hands separately.'
-          : [sectionFor(p.entry), p.stat?.lastAt ? `last practised ${ago(p.stat.lastAt, now)}` : null].filter(Boolean).join(' · ') || 'Pick up where you left off.',
+          : [sectionFor(p.entry), p.stat?.lastAt ? `last practised ${ago(p.stat.lastAt, now)}` : null].filter(Boolean).join(' · ')
+            || (p.working ? 'Listen once, then take the first bars hands separately.' : 'Pick up where you left off.'),
       meta: [status, tempoNote || best].filter(Boolean).join(' · ').replace(/^./, c => c.toUpperCase()) || null,
       action: pieceDone ? 'Play again' : 'Practise', onAction: () => go(p.entry.id), done: pieceDone, next: nextIdx === 1, extra,
     });
@@ -411,10 +432,13 @@ export function mountToday(container, {library, open} = {}) {
   }
 
   const onFocus = () => { if (document.visibilityState === 'visible') { refresh(); loadTeacher(); } };
+  const onCollections = () => render();
   window.addEventListener(CHANGE_EVENT, refresh);
+  window.addEventListener(COLLECTIONS_EVENT, onCollections);
   window.addEventListener('focus', onFocus);
   document.addEventListener('visibilitychange', onFocus);
   refresh();
+  loadCollections().then(() => { if (!destroyed) render(); }).catch(() => {});
   loadTeacher();
   // On the Mac: the address to open on the iPad (nothing on the iPad itself or a static site).
   const ipad = mountIpadLink(container);
@@ -427,6 +451,7 @@ export function mountToday(container, {library, open} = {}) {
       ipad.destroy();
       install.destroy();
       window.removeEventListener(CHANGE_EVENT, refresh);
+      window.removeEventListener(COLLECTIONS_EVENT, onCollections);
       window.removeEventListener('focus', onFocus);
       document.removeEventListener('visibilitychange', onFocus);
       root.remove();

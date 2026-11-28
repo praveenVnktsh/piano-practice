@@ -33,7 +33,7 @@ import {RECORDINGS_DIR, listExams, listTakes, readTake} from '../recordings/stor
 import {takeMeta} from '../src/record/take.mjs';
 import {examText, reportText, takeLine} from '../src/record/text.mjs';
 import {musicalityLines} from '../src/analysis/musicality.mjs';
-import {progressReport, readCatalog, readProgressDoc} from './report.js';
+import {progressReport, readCatalog, readProgressDoc, readWorkingOn} from './report.js';
 import {
   addAssignment,
   addComment,
@@ -177,6 +177,8 @@ export function formatContext(context, {full = false} = {}) {
     for (const j of (g.journal || []).slice(full ? 0 : -3))
       out.push(`      journal ${j.at ? j.at.slice(0, 10) : ''}${j.title ? ` ${j.title}` : ''}${j.mood ? ` (${j.mood})` : ''}: ${j.text || ''}`);
   }
+  if (context.workingOn?.length)
+    out.push(`  working on (the student's folder, top first): ${context.workingOn.map(w => `${w.title || w.id} [${w.id}]`).join(', ')}`);
   for (const a of context.assignments || [])
     out.push(`  assignment #${a.id}: ${a.task}${a.due ? ` (due ${a.due})` : ''}`);
   const ask = context.ask;
@@ -376,6 +378,7 @@ export function main(argv, dir = TEACHER_DIR, out = console.log, err = console.e
         progressReport(opts.progress ?? readProgressDoc(), opts.catalog ?? readCatalog(), {
           days: days > 0 && days <= 90 ? days : 7,
           comments: readComments(dir),
+          workingOn: opts.workingOn ?? readWorkingOn(),
         }),
       );
       return 0;

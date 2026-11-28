@@ -794,9 +794,9 @@ button.menu-row:hover > span:first-child { color: var(--brass); }
 .page-clef .clef-bar { opacity: 1; }
 [data-view="sheet"] .page-clef, [data-view="falling"] .page-clef { display: none; }
 
-/* Favourites in the ⋯ menu: a quiet star that fills in brass. */
-.fav-row .fav-star::before { content: "☆"; font: 18px var(--font-ui); color: var(--ink-soft); }
-.fav-row.is-on .fav-star::before { content: "★"; color: var(--brass); }
+/* "Working on" in the ⋯ menu: a quiet ＋ that becomes a brass ✓. */
+.wo-row .wo-mark::before { content: "＋"; font: 300 17px var(--font-ui); color: var(--ink-soft); }
+.wo-row.is-on .wo-mark::before { content: "✓"; font-weight: 600; color: var(--brass); }
 #collect-group[hidden] { display: none; }
 
 /* Performance run: the results table (accuracy, timing, evenness). */

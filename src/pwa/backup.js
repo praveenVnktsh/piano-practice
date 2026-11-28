@@ -111,7 +111,7 @@ export function summarize(backup) {
   let progress = server?.data?.['progress.json'];
   if (!isObj(progress)) { try { progress = JSON.parse(ls[PROGRESS_LOCAL] || 'null'); } catch { progress = null; } }
   const lines = t => (typeof t === 'string' ? t.split('\n').filter(l => l.trim()).length : 0);
-  // Favourites and collections: the Mac's .data/collections.json, else this browser's copy.
+  // Working on (stored as `favourites`) and collections: the Mac's .data/collections.json, else this browser's copy.
   let coll = server?.data?.['collections.json'];
   if (!isObj(coll)) { try { coll = JSON.parse(ls[COLLECTIONS_LOCAL] || 'null'); } catch { coll = null; } }
   return {

@@ -20,7 +20,7 @@ import {
   rhythmVariation, blockChords, applyTiming, ladderRungs, ladderNext, recordBest, nextTempoStep, evenness, evennessRemark,
   dynamicsReport, articulationReport, pedalReport, measureLatency, clampLatency, paginate, pageAtTime, barsText,
 } from './practice-core.mjs';
-import {isFavourite, setFavourite} from './collections/model.js';
+import {canWorkOn, isWorkingOn, setWorkingOn} from './collections/model.js';
 import {collections, loadCollections, updateCollections, setlistPosition, CHANGE_EVENT as COLLECTIONS_EVENT} from './collections/store.js';
 import {performanceScore} from './analysis/performance.mjs';
 import {playerMusicality, compactMusicality} from './analysis/musicality.mjs';
@@ -1619,23 +1619,22 @@ export function createPlayer(root) {
   }
   q('#perform-run').onclick = startPerformance;
 
-  // ───────── Favourites and collections (⋯ menu) ─────────
-  // Generated pieces (exercises, sight-reading) aren't kept in collections.
-  const collectable = () => !!current && !/^(ex|sr):/.test(String(current.id));
-  function showFavourite() {
+  // ───────── Working on and collections (⋯ menu) ─────────
+  // Generated pieces (exercises, sight-reading) aren't kept in Working on or collections.
+  const collectable = () => !!current && canWorkOn(String(current.id));
+  function showWorkingOn() {
     const group = q('#collect-group');
     group.hidden = !collectable();
-    const on = collectable() && isFavourite(collections(), current.id);
-    const btn = q('#fav-btn');
+    const on = collectable() && isWorkingOn(collections(), current.id);
+    const btn = q('#working-btn');
     btn.setAttribute('aria-pressed', String(on));
-    btn.firstElementChild.textContent = on ? 'In favourites' : 'Favourite';
     btn.classList.toggle('is-on', on);
   }
-  q('#fav-btn').onclick = () => {
+  q('#working-btn').onclick = () => {
     if (!collectable()) return;
-    const on = !isFavourite(collections(), current.id);
-    updateCollections(d => setFavourite(d, current.id, on));
-    flash(on ? 'Added to favourites.' : 'Removed from favourites.');
+    const on = !isWorkingOn(collections(), current.id);
+    updateCollections(d => setWorkingOn(d, current.id, on));
+    flash(on ? 'Added to Working on.' : 'Taken out of Working on.');
   };
   q('#collect-btn').onclick = () => {
     if (!collectable()) return;
@@ -1644,7 +1643,7 @@ export function createPlayer(root) {
     import('./collections/picker.js').then(m => m.openCollectionPicker({anchor, pieceId: entry.id, title: entry.title}))
       .catch(e => console.warn('Collections unavailable:', e));
   };
-  window.addEventListener(COLLECTIONS_EVENT, showFavourite);
+  window.addEventListener(COLLECTIONS_EVENT, showWorkingOn);
 
   // ───────── Strategies (⋯ → Strategy) ─────────
   function setStrategy(v) {
@@ -2481,7 +2480,7 @@ export function createPlayer(root) {
     endRepair({keepSection: true}); // put the loop and tempo back before leaving the piece
     current = entry;
     piano.load();
-    showFavourite();
+    showWorkingOn();
     applyEntryHints(entry);
     piano.setSong(entry); // [sound] Auto instrument (harpsichord for Baroque)
     showLoading(entry);
@@ -2514,7 +2513,7 @@ export function createPlayer(root) {
   setSpeedUp(!!saved.speedUp);
   setZoom(+saved.zoom || 1);
   setHarmony(!!saved.harmony, {persist: false});
-  loadCollections().then(showFavourite).catch(() => {});
+  loadCollections().then(showWorkingOn).catch(() => {});
   latencyMs = clampLatency(saved.latencyMs); showLatency(); showControlKey();
   // The piano samples load with the first piece opened (loadEntry), not while Today renders.
   applySettings(saved);

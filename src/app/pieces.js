@@ -1,12 +1,14 @@
-// Pieces (#/pieces): the repertoire, laid out like a concert programme. Bundled works are
-// grouped by composer; "Your songs" and "Imported" follow. Repertoire status (learning /
-// secure / polished / maintained, src/progress/mastery.js) is set in small caps beside each work.
+// Pieces (#/pieces): the repertoire, laid out like a concert programme. "Working on" — the
+// student's one personal folder (src/collections/, stored as `favourites`) — comes first and is
+// always open: compact rows with their status, reorderable, playable as a setlist. Each library
+// row has a "＋ / ✓ Working on" toggle. Bundled works follow, grouped by composer; then "Your
+// songs" and "Imported". Repertoire status (learning / secure / polished / maintained,
+// src/progress/mastery.js) is set in small caps beside each work.
 //
-// A slim typographic filter row (Grade · Period · Composer · Status · ☆) narrows the programme;
-// filters combine and are remembered. Collections (src/collections/) are a section of Pieces, not
-// a place of their own: favourites (☆ on each row), the student's own collections — ordered, so
-// each is also a setlist — and "Play as a setlist" for any filtered view (smart collections by
-// grade, period and composer).
+// A slim typographic filter row (Grade · Period · Composer · Status · Working on) narrows the
+// programme; filters combine and are remembered. Collections are a section of Pieces, not a place
+// of their own: the student's own collections — ordered, so each is also a setlist — and "Play as
+// a setlist" for any filtered view (smart collections by grade, period and composer).
 // mountPieces(container, {library, head}) → {destroy()}.
 import './pieces.css';
 import {el, icon, fold, DIFFICULTY, ago} from './dom.js';
@@ -15,8 +17,8 @@ import {CHANGE_EVENT, getProgress} from '../progress/store.js';
 import {songStats} from '../progress/stats.js';
 import {pieceMastery, STATUS_LABEL, STATUSES} from '../progress/mastery.js';
 import {
-  PERIODS, anyFilter, cleanName, composerKey, createCollection, deleteCollection, filterPredicate, isFavourite, moveCollection,
-  moveItem, normalizeFilters, periodOf, removeFromCollection, renameCollection, setFavourite,
+  PERIODS, anyFilter, canWorkOn, cleanName, composerKey, createCollection, deleteCollection, filterPredicate, isWorkingOn, moveCollection,
+  moveItem, moveWorkingOn, normalizeFilters, periodOf, removeFromCollection, renameCollection, setWorkingOn, workingOn,
 } from '../collections/model.js';
 import {collections, loadCollections, startSetlist, updateCollections, CHANGE_EVENT as COLLECTIONS_EVENT} from '../collections/store.js';
 import {openCollectionPicker} from '../collections/picker.js';
@@ -97,7 +99,7 @@ export function mountPieces(container, {library, head}) {
   const allEntries = () => { const {bundled, local, imports} = library.entries; return [...bundled, ...local, ...imports]; };
   const entryById = id => allEntries().find(e => e.id === id);
   const statusOf = id => mastery.get(id)?.status ?? null;
-  const favourite = id => isFavourite(collections(), id);
+  const working = id => isWorkingOn(collections(), id);
 
   // ───── one work in the programme ─────
   function work(entry, {showComposer = false} = {}) {
@@ -116,7 +118,7 @@ export function mountPieces(container, {library, head}) {
     const tempo = m?.bestCleanTempo && m.target && m.status !== 'polished' && m.status !== 'maintained' ? `♩ = ${m.bestCleanTempo} of ${m.target}` : null;
     const quiet = st ? [st.lastAt ? `last practised ${ago(st.lastAt)}` : null, tempo || (st.best != null ? `best ${Math.round(st.best)}%` : null), due].filter(Boolean).join(' · ') : '';
     const diff = Number.isInteger(entry.grade) ? GRADE_NAME(entry.grade) : DIFFICULTY[entry.difficulty];
-    const fav = favourite(entry.id);
+    const on = working(entry.id);
     const title = entry.title || 'Untitled';
     const li = el('li', {class: 'pc-work', 'data-id': entry.id},
       el('a', {class: 'pc-link', href: playHref(entry.id), title: entry.sourceUrl || null},
@@ -130,20 +132,21 @@ export function mountPieces(container, {library, head}) {
           status && quiet ? ' · ' : null, quiet) : null,
         el('span', {class: 'pc-fine', text: fineprint(entry, where)})),
       el('span', {class: 'pc-acts'},
-        el('button', {type: 'button', class: 'pc-star' + (fav ? ' is-on' : ''), 'aria-pressed': String(fav), 'aria-label': `Favourite: ${title}`, title: fav ? 'Remove from favourites' : 'Add to favourites',
-          onclick: () => { updateCollections(d => setFavourite(d, entry.id, !fav)); }}),
-        el('button', {type: 'button', class: 'pc-add', 'aria-haspopup': 'dialog', 'aria-expanded': 'false', 'aria-label': `Add ${title} to a collection`, title: 'Add to a collection',
-          onclick: e => openCollectionPicker({anchor: e.currentTarget, pieceId: entry.id, title})}, '+'),
+        canWorkOn(entry.id) ? el('button', {type: 'button', class: 'pc-wo' + (on ? ' is-on' : ''), 'aria-pressed': String(on), 'aria-label': `Working on ${title}`,
+          title: on ? 'In Working on — tap to take it out' : 'Add to Working on',
+          onclick: () => { updateCollections(d => setWorkingOn(d, entry.id, !on)); }}, on ? '✓ Working on' : '＋') : null,
+        el('button', {type: 'button', class: 'pc-add', 'aria-haspopup': 'dialog', 'aria-expanded': 'false', 'aria-label': `Add ${title} to a collection`, title: 'Add to a collection…',
+          onclick: e => openCollectionPicker({anchor: e.currentTarget, pieceId: entry.id, title})}, '⋯'),
         entry.kind === 'import' ? el('button', {type: 'button', class: 'pc-del', 'aria-label': `Remove ${title}`, onclick: () => { confirming = entry.id; render(); focusRow(entry.id, '.text-btn'); }}, 'Remove') : null));
     return li;
   }
   const focusRow = (id, sel) => list.querySelector(`.pc-work[data-id="${CSS.escape(id)}"] ${sel}`)?.focus();
 
-  // ───── filter row: Grade · Period · Composer · Status · ☆ ─────
+  // ───── filter row: Grade · Period · Composer · Status · Working on ─────
   const setFilters = next => { filters = normalizeFilters(next); lsSet(FILTERS_KEY, filters); menu = null; render(); };
   function options(kind) {
     // Counts respect the other filters, so a choice never leads to an empty list unannounced.
-    const others = filterPredicate({...filters, [kind]: null}, {statusOf, favourite});
+    const others = filterPredicate({...filters, [kind]: null}, {statusOf, working});
     const entries = allEntries().filter(others);
     const count = pred => entries.filter(pred).length;
     if (kind === 'grade') {
@@ -188,8 +191,8 @@ export function mountPieces(container, {library, head}) {
       }
       parts.push(wrap, el('span', {class: 'pc-fdot', 'aria-hidden': 'true', text: '·'}));
     }
-    parts.push(el('button', {type: 'button', class: 'pc-f pc-ffav' + (filters.fav ? ' is-on' : ''), 'aria-pressed': String(filters.fav), 'aria-label': 'Favourites only', title: 'Favourites only',
-      onclick: () => setFilters({...filters, fav: !filters.fav})}, filters.fav ? '★' : '☆'));
+    parts.push(el('button', {type: 'button', class: 'pc-f pc-fwork' + (filters.working ? ' is-on' : ''), 'aria-pressed': String(filters.working), title: 'Only the pieces you are working on',
+      onclick: () => setFilters({...filters, working: !filters.working})}, 'Working on'));
     filterRow.replaceChildren(...parts);
   }
   // Close the filter menu on an outside click or Escape.
@@ -207,22 +210,30 @@ export function mountPieces(container, {library, head}) {
     navigate(playHref(first.id));
   }
 
+  // ───── Working on: the student's folder, first and always open ─────
+  const countText = n => `${n} piece${n === 1 ? '' : 's'}`;
+  function workingSection() {
+    const all = workingOn(collections());
+    const ids = all.filter(id => entryById(id));
+    return el('section', {class: 'pc-section pc-working', 'aria-labelledby': 'pc-working-h'},
+      el('div', {class: 'pc-working-head'},
+        el('h2', {class: 'pc-working-h', id: 'pc-working-h', text: 'Working on'}),
+        ids.length ? el('span', {class: 'pc-coll-n', text: countText(ids.length)}) : null,
+        ids.length > 1 ? el('button', {type: 'button', class: 'pc-play', 'aria-label': 'Play Working on as a setlist', onclick: () => playList('Working on', ids)}, 'Play') : null),
+      ids.length
+        ? itemList(ids, {
+          name: 'Working on',
+          status: true,
+          move: (from, to) => updateCollections(d => moveWorkingOn(d, all.indexOf(ids[from]), all.indexOf(ids[to]))),
+          remove: id => updateCollections(d => setWorkingOn(d, id, false)),
+        })
+        : el('p', {class: 'pc-empty small pc-working-empty', text: 'Nothing here yet — tap ＋ beside a piece to start working on it.'}));
+  }
+
   // ───── the Collections section ─────
   function collectionsSection(narrowed) {
     const cdoc = collections();
-    const favs = cdoc.favourites.filter(id => entryById(id));
     const rows = [];
-    const countText = n => `${n} piece${n === 1 ? '' : 's'}`;
-    if (favs.length) {
-      rows.push(el('li', {class: 'pc-coll is-fav', 'data-coll': 'favourites'},
-        el('div', {class: 'pc-coll-line'},
-          el('button', {type: 'button', class: 'pc-coll-name', 'aria-expanded': String(openId === 'favourites'), onclick: () => toggleOpen('favourites')},
-            el('span', {class: 'pc-coll-star', 'aria-hidden': 'true', text: '★'}), 'Favourites'),
-          el('span', {class: 'pc-leader', 'aria-hidden': 'true'}),
-          el('span', {class: 'pc-coll-n', text: countText(favs.length)}),
-          el('button', {type: 'button', class: 'pc-play', 'aria-label': 'Play favourites as a setlist', onclick: () => playList('Favourites', favs)}, 'Play')),
-        openId === 'favourites' ? itemList(null, favs) : null));
-    }
     cdoc.collections.forEach((c, ci) => {
       const items = c.items.filter(id => entryById(id));
       const isOpen = openId === c.id;
@@ -250,7 +261,11 @@ export function mountPieces(container, {library, head}) {
       rows.push(el('li', {class: 'pc-coll' + (isOpen ? ' is-open' : ''), 'data-coll': c.id},
         line,
         isOpen && renaming !== c.id && deleting !== c.id ? el('div', {class: 'pc-coll-body'},
-          items.length ? itemList(c, items) : el('p', {class: 'pc-empty small', text: 'Empty for now. Use + beside a piece, or ⋯ in the player, to add it here.'}),
+          items.length ? itemList(items, {
+            name: c.name,
+            move: (from, to) => updateCollections(d => moveItem(d, c.id, from, to)),
+            remove: id => updateCollections(d => removeFromCollection(d, c.id, id)),
+          }) : el('p', {class: 'pc-empty small', text: 'Empty for now. Use ⋯ beside a piece, or in the player, to add it here.'}),
           el('p', {class: 'pc-coll-tools'},
             el('button', {type: 'button', class: 'text-btn', onclick: () => { renaming = c.id; render(); }}, 'Rename'),
             ci > 0 ? el('button', {type: 'button', class: 'text-btn', 'aria-label': `Move ${c.name} up`, onclick: () => updateCollections(d => moveCollection(d, c.id, ci - 1))}, 'Move up') : null,
@@ -278,7 +293,7 @@ export function mountPieces(container, {library, head}) {
     return el('section', {class: 'pc-section pc-collections', 'aria-label': 'Collections'},
       el('h2', {class: 'pc-section-h', text: 'Collections'}),
       rows.length ? el('ol', {class: 'pc-colls', role: 'list'}, rows) : null,
-      empty && !creating ? el('p', {class: 'pc-empty'}, 'Gather pieces for a recital or a week’s work: ☆ a piece to keep it in Favourites, or ',
+      empty && !creating ? el('p', {class: 'pc-empty'}, 'Gather pieces for a recital or a programme: ',
         el('button', {type: 'button', class: 'text-btn inline pc-new', onclick: () => { creating = true; render(); }}, 'start a collection'), '.') : null,
       newForm,
       !empty && !creating ? el('p', {class: 'pc-coll-foot'}, el('button', {type: 'button', class: 'text-btn pc-new', onclick: () => { creating = true; render(); }}, 'New collection')) : null);
@@ -287,22 +302,24 @@ export function mountPieces(container, {library, head}) {
   function setOpen(id) { openId = id; lsSet(OPEN_KEY, id); }
   function toggleOpen(id) { setOpen(openId === id ? null : id); renaming = deleting = null; render(); focusColl(id); }
 
-  // The pieces of one collection, in order: drag the grip (or use ↑ ↓) to reorder.
-  function itemList(c, ids) {
+  // The pieces of a list (Working on, or one collection), in order: drag the grip (or use ↑ ↓) to
+  // reorder. opts = {name, move(from, to), remove(id), status: show each piece's status}.
+  function itemList(ids, opts) {
     const ol = el('ol', {class: 'pc-citems', role: 'list'});
     ids.forEach((id, i) => {
       const e = entryById(id);
       const title = e?.title || 'Untitled';
+      const st = opts.status ? mastery.get(id)?.status : null;
       const li = el('li', {class: 'pc-citem', 'data-id': id},
-        c ? el('span', {class: 'pc-grip', 'aria-hidden': 'true', title: 'Drag to reorder'}) : null,
+        el('span', {class: 'pc-grip', 'aria-hidden': 'true', title: 'Drag to reorder'}),
         el('span', {class: 'pc-cnum', 'aria-hidden': 'true', text: String(i + 1)}),
-        el('a', {class: 'pc-clink', href: playHref(id)}, el('span', {class: 'pc-ctitle', text: title}), e?.composer ? el('span', {class: 'pc-by', text: composerKey(e.composer)}) : null),
-        c ? el('span', {class: 'pc-cacts'},
-          el('button', {type: 'button', class: 'pc-mv', 'aria-label': `Move ${title} up`, disabled: i === 0 ? true : null, onclick: () => { updateCollections(d => moveItem(d, c.id, i, i - 1)); focusItem(id, 'up'); }}, '↑'),
-          el('button', {type: 'button', class: 'pc-mv', 'aria-label': `Move ${title} down`, disabled: i === ids.length - 1 ? true : null, onclick: () => { updateCollections(d => moveItem(d, c.id, i, i + 1)); focusItem(id, 'down'); }}, '↓'),
-          el('button', {type: 'button', class: 'pc-mv pc-out', 'aria-label': `Take ${title} out of ${c.name}`, onclick: () => updateCollections(d => removeFromCollection(d, c.id, id))}, '×'))
-          : el('span', {class: 'pc-cacts'}, el('button', {type: 'button', class: 'pc-mv pc-out', 'aria-label': `Remove ${title} from favourites`, onclick: () => updateCollections(d => setFavourite(d, id, false))}, '×')));
-      if (c) dragToReorder(li, c, ol);
+        el('a', {class: 'pc-clink', href: playHref(id)}, el('span', {class: 'pc-ctitle', text: title}), e?.composer ? el('span', {class: 'pc-by', text: composerKey(e.composer)}) : null,
+          st ? el('span', {class: 'pc-status is-' + st}, el('span', {class: 'pc-status-word', text: STATUS_LABEL[st]})) : null),
+        el('span', {class: 'pc-cacts'},
+          el('button', {type: 'button', class: 'pc-mv', 'aria-label': `Move ${title} up`, disabled: i === 0 ? true : null, onclick: () => { opts.move(i, i - 1); focusItem(id, 'up'); }}, '↑'),
+          el('button', {type: 'button', class: 'pc-mv', 'aria-label': `Move ${title} down`, disabled: i === ids.length - 1 ? true : null, onclick: () => { opts.move(i, i + 1); focusItem(id, 'down'); }}, '↓'),
+          el('button', {type: 'button', class: 'pc-mv pc-out', 'aria-label': `Take ${title} out of ${opts.name}`, title: `Take out of ${opts.name}`, onclick: () => opts.remove(id)}, '×')));
+      dragToReorder(li, opts.move, ol);
       ol.append(li);
     });
     return ol;
@@ -313,7 +330,7 @@ export function mountPieces(container, {library, head}) {
   });
   // Pointer drag on the grip: the row moves within its list; dropping saves the new order. The
   // listeners sit on the window: moving the row in the DOM drops any pointer capture.
-  function dragToReorder(li, c, ol) {
+  function dragToReorder(li, move, ol) {
     const grip = li.querySelector('.pc-grip');
     grip.addEventListener('pointerdown', e => {
       if (e.button !== 0 && e.pointerType === 'mouse') return;
@@ -337,7 +354,7 @@ export function mountPieces(container, {library, head}) {
         li.classList.remove('is-dragging');
         ol.classList.remove('is-sorting');
         const to = [...ol.children].indexOf(li);
-        if (ev.type === 'pointerup' && to !== from) updateCollections(d => moveItem(d, c.id, from, to));
+        if (ev.type === 'pointerup' && to !== from) move(from, to);
         else render();
       };
       window.addEventListener('pointermove', move, {passive: false});
@@ -354,7 +371,7 @@ export function mountPieces(container, {library, head}) {
     const terms = fold(q).split(/\s+/).filter(Boolean);
     renderFilters();
     const filtered = anyFilter(filters);
-    const byFilters = filterPredicate(filters, {statusOf, favourite});
+    const byFilters = filterPredicate(filters, {statusOf, working});
     const match = e => byFilters(e) && terms.every(t => fold([e.title, e.composer, e.difficulty, e.source, e.license, e.period || periodOf(e.composer)].join(' ')).includes(t));
     const f = {bundled: bundled.filter(match), local: local.filter(match), imports: imports.filter(match)};
     const shown = [...f.bundled, ...f.local, ...f.imports];
@@ -370,9 +387,10 @@ export function mountPieces(container, {library, head}) {
         el('button', {type: 'button', class: 'text-btn quiet', onclick: () => setFilters({})}, 'Clear filters')].filter(Boolean));
     }
     const nodes = [];
-    const hasCollections = collections().collections.length || collections().favourites.some(id => entryById(id));
+    const hasCollections = collections().collections.length > 0;
     if (!loaded) nodes.push(el('p', {class: 'pc-empty', text: 'Setting out the music…'}));
     else {
+      if (!narrowed) nodes.push(workingSection());
       if (hasCollections && !narrowed) nodes.push(collectionsSection(false));
       // Composers, alphabetically by surname; works by difficulty, then title.
       const groups = new Map();
@@ -389,7 +407,7 @@ export function mountPieces(container, {library, head}) {
           el('ol', {class: 'pc-works', role: 'list'}, works.map(e => work(e)))));
       }
       if (q && !shown.length) nodes.push(el('p', {class: 'pc-empty'}, 'Nothing in the library matches ', el('em', {text: `“${q}”`}), filtered ? ' with these filters.' : '.'));
-      else if (filtered && !shown.length) nodes.push(el('p', {class: 'pc-empty', text: filters.fav && Object.values({...filters, fav: null}).every(v => v == null) ? 'No favourites yet: tap ☆ beside a piece.' : 'No pieces match these filters.'}));
+      else if (filtered && !shown.length) nodes.push(el('p', {class: 'pc-empty', text: filters.working && Object.values({...filters, working: null}).every(v => v == null) ? 'Nothing here yet — tap ＋ beside a piece to start working on it.' : 'No pieces match these filters.'}));
       if (local.length && (!narrowed || f.local.length)) {
         nodes.push(el('section', {class: 'pc-section'},
           el('h2', {class: 'pc-section-h', text: 'Your songs'}),
@@ -414,10 +432,10 @@ export function mountPieces(container, {library, head}) {
     }
     const active = document.activeElement;
     const focusedId = list.contains(active) && active.classList.contains('pc-link') ? active.closest('.pc-work')?.dataset.id : null;
-    const focusedStar = list.contains(active) && active.classList.contains('pc-star') ? active.closest('.pc-work')?.dataset.id : null;
+    const focusedToggle = list.contains(active) && active.classList.contains('pc-wo') ? active.closest('.pc-work')?.dataset.id : null;
     list.replaceChildren(...nodes.filter(Boolean));
     if (focusedId && !confirming) focusRow(focusedId, '.pc-link');
-    if (focusedStar) focusRow(focusedStar, '.pc-star');
+    if (focusedToggle) focusRow(focusedToggle, '.pc-wo');
   }
 
   function computeMastery() {
@@ -456,7 +474,7 @@ export function mountPieces(container, {library, head}) {
   };
 }
 
-/** "Grade 2 · Romantic · Favourites" — the name a filtered setlist carries. */
+/** "Grade 2 · Romantic · Working on" — the name a filtered setlist carries. */
 function describeFilters(f) {
-  return [f.grade != null ? GRADE_NAME(f.grade) : null, f.period, f.composer, f.status ? STATUS_LABEL[f.status] : null, f.fav ? 'Favourites' : null].filter(Boolean).join(' · ') || 'Pieces';
+  return [f.grade != null ? GRADE_NAME(f.grade) : null, f.period, f.composer, f.status ? STATUS_LABEL[f.status] : null, f.working ? 'Working on' : null].filter(Boolean).join(' · ') || 'Pieces';
 }

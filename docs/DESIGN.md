@@ -50,7 +50,10 @@ screens, bottom bar on phone/iPad portrait):
    piece → short reading drill, plus the daily goal and anything the teacher
    assigned. Most days the student never needs to leave it.
 2. **Pieces**: the repertoire library (bundled, your songs, imports) with
-   status (learning / secure / polished).
+   status (learning / secure / polished). First on the page, always open:
+   **Working on**, the student's one folder of current pieces (＋ / ✓ beside
+   each piece; Today's "your piece" is the top of it). No second "favourites"
+   list: one personal folder keeps it simple.
 3. **Exercises**: everything that isn't a piece: technique (scales, arpeggios…),
    note reading, and later rhythm/ear/theory, as a few large cards.
 4. **Progress**: history, streaks, mastery, the teacher's weekly letter.

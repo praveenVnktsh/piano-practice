@@ -1,4 +1,4 @@
-// Favourites, collections / setlists, periods, smart collections and filters (src/collections/),
+// Working on (stored as `favourites`), collections / setlists, periods, smart collections and filters (src/collections/),
 // the dev-server store (src/collections/plugin.js) and collections in backups (backup/plugin.js).
 import {createServer} from 'node:http';
 import {mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync, existsSync} from 'node:fs';
@@ -8,8 +8,8 @@ import {afterEach, describe, expect, test} from 'vitest';
 
 import {
   addToCollection, anyFilter, cleanName, collectionsWith, composerKey, createCollection, deleteCollection, emptyDoc, filterPredicate,
-  isFavourite, MAX_COLLECTIONS, moveCollection, moveItem, newer, normalizeDoc, normalizeFilters, periodOf, removeFromCollection,
-  renameCollection, setFavourite, smartCollections, validateDoc,
+  canWorkOn, isWorkingOn, MAX_COLLECTIONS, moveCollection, moveItem, moveWorkingOn, newer, normalizeDoc, normalizeFilters, periodOf,
+  removeFromCollection, renameCollection, setWorkingOn, smartCollections, validateDoc, workingOn,
 } from '../src/collections/model.js';
 import {collectionsHandler} from '../src/collections/plugin.js';
 import {collectServer, restoreServer, validateServerPart, FORMAT} from '../backup/plugin.js';
@@ -52,17 +52,39 @@ describe('collections model', () => {
     expect(cleanName(null)).toBe('');
   });
 
-  test('favourites: add (newest first), remove, no-ops return the same document', () => {
+  test('Working on: add (newest first), remove, no-ops return the same document; stored as favourites', () => {
     let doc = emptyDoc();
-    doc = setFavourite(doc, 'a', true, T);
-    doc = setFavourite(doc, 'b', true, T + 1);
-    expect(doc.favourites).toEqual(['b', 'a']);
-    expect(isFavourite(doc, 'a')).toBe(true);
-    expect(setFavourite(doc, 'a', true, T + 2)).toBe(doc);
-    expect(setFavourite(doc, 'bad id!', true)).toBe(doc);
-    doc = setFavourite(doc, 'a', false, T + 3);
-    expect(doc.favourites).toEqual(['b']);
+    doc = setWorkingOn(doc, 'a', true, T);
+    doc = setWorkingOn(doc, 'b', true, T + 1);
+    expect(workingOn(doc)).toEqual(['b', 'a']);
+    expect(doc.favourites).toEqual(['b', 'a']); // the stored field keeps its old name
+    expect(isWorkingOn(doc, 'a')).toBe(true);
+    expect(setWorkingOn(doc, 'a', true, T + 2)).toBe(doc);
+    expect(setWorkingOn(doc, 'bad id!', true)).toBe(doc);
+    doc = setWorkingOn(doc, 'a', false, T + 3);
+    expect(workingOn(doc)).toEqual(['b']);
     expect(doc.updatedAt).toBe(T + 3);
+  });
+
+  test('Working on: exercises and sight-reading pieces cannot be added; the list reorders', () => {
+    expect(canWorkOn('fur-elise')).toBe(true);
+    expect(canWorkOn('import:5f1c')).toBe(true);
+    expect(canWorkOn('ex:scale:C:major:both:2:up-down')).toBe(false);
+    expect(canWorkOn('sr:grade-2:4821')).toBe(false);
+    let doc = emptyDoc();
+    expect(setWorkingOn(doc, 'ex:scale:C:major:both:2:up-down', true, T)).toBe(doc);
+    expect(setWorkingOn(doc, 'sr:grade-2:4821', true, T)).toBe(doc);
+    for (const [i, id] of ['a', 'b', 'c'].entries()) doc = setWorkingOn(doc, id, true, T + i);
+    expect(workingOn(doc)).toEqual(['c', 'b', 'a']);
+    doc = moveWorkingOn(doc, 2, 0, T + 10);
+    expect(workingOn(doc)).toEqual(['a', 'c', 'b']);
+    expect(doc.updatedAt).toBe(T + 10);
+    expect(moveWorkingOn(doc, 1, 1)).toBe(doc);
+    expect(moveWorkingOn(doc, 7, 0)).toBe(doc);
+    expect(workingOn(moveWorkingOn(doc, 0, 99, T + 11))).toEqual(['c', 'b', 'a']);
+    // An old document's exercise entry can still be taken out.
+    const old = normalizeDoc({favourites: ['ex:scale:C:major:both:2:up-down', 'a']});
+    expect(workingOn(setWorkingOn(old, 'ex:scale:C:major:both:2:up-down', false, T))).toEqual(['a']);
   });
 
   test('create, rename, add, reorder, remove and delete a collection; the input is never changed', () => {
@@ -104,7 +126,7 @@ describe('collections model', () => {
 
   test('updatedAt always moves forward, and newer() picks the later document', () => {
     const a = {...emptyDoc(), updatedAt: T + 100};
-    const b = setFavourite(a, 'x', true, T); // a clock behind the document's own time
+    const b = setWorkingOn(a, 'x', true, T); // a clock behind the document's own time
     expect(b.updatedAt).toBe(T + 101);
     expect(newer(a, b)).toBe(b);
     expect(newer(b, a)).toBe(b);
@@ -151,17 +173,18 @@ describe('periods, smart collections and filters', () => {
   });
 
   test('filters combine, and normalizeFilters cleans what was stored', () => {
-    expect(normalizeFilters({grade: '2', period: 'Rococo', composer: '  ', status: 'secure', fav: 'yes'})).toEqual({grade: null, period: null, composer: null, status: 'secure', fav: false});
+    expect(normalizeFilters({grade: '2', period: 'Rococo', composer: '  ', status: 'secure', fav: 'yes'})).toEqual({grade: null, period: null, composer: null, status: 'secure', working: false});
+    expect(normalizeFilters({fav: true}).working).toBe(true); // the filter's old stored name
     expect(anyFilter(normalizeFilters({}))).toBe(false);
     const statusOf = id => ({a: 'learning', c: 'polished'})[id] ?? null;
-    const favourite = id => id === 'b' || id === 'c';
-    const pick = f => entries.filter(filterPredicate(normalizeFilters(f), {statusOf, favourite})).map(e => e.id);
+    const working = id => id === 'b' || id === 'c';
+    const pick = f => entries.filter(filterPredicate(normalizeFilters(f), {statusOf, working})).map(e => e.id);
     expect(pick({grade: 2})).toEqual(['b', 'c']);
     expect(pick({period: 'Baroque'})).toEqual(['a', 'b']);
     expect(pick({composer: 'Johann Sebastian Bach'})).toEqual(['a', 'b']);
     expect(pick({status: 'polished'})).toEqual(['c']);
-    expect(pick({fav: true})).toEqual(['b', 'c']);
-    expect(pick({grade: 2, period: 'Romantic', fav: true})).toEqual(['c']);
+    expect(pick({working: true})).toEqual(['b', 'c']);
+    expect(pick({grade: 2, period: 'Romantic', working: true})).toEqual(['c']);
     expect(pick({grade: 2, status: 'learning'})).toEqual([]);
   });
 });
@@ -192,7 +215,7 @@ describe('collections store (dev server)', () => {
 
   test('PUT stores a validated document; a stale PUT gets the newer one back (409)', async () => {
     const dir = temp(), url = await serve(dir);
-    const {doc} = withC(setFavourite(emptyDoc(), 'fur-elise', true, T), 'Recital', ['minuet-in-g']);
+    const {doc} = withC(setWorkingOn(emptyDoc(), 'fur-elise', true, T), 'Recital', ['minuet-in-g']);
     const res = await put(url, doc);
     expect(res.status).toBe(200);
     expect((await res.json()).doc).toEqual(doc);
@@ -221,7 +244,7 @@ describe('collections in backups', () => {
     try {
       const dirs = {dataDir: join(root, 'data'), teacherDir: join(root, 'teacher'), songsDir: join(root, 'imports'), recordingsDir: join(root, 'recordings')};
       mkdirSync(dirs.dataDir, {recursive: true});
-      const doc = withC(setFavourite(emptyDoc(), 'fur-elise', true, T), 'Bach', ['bach-invention-1']).doc;
+      const doc = withC(setWorkingOn(emptyDoc(), 'fur-elise', true, T), 'Bach', ['bach-invention-1']).doc;
       writeFileSync(join(dirs.dataDir, 'collections.json'), JSON.stringify(doc));
       const b = collectServer(dirs);
       expect(b.server.data['collections.json']).toEqual(doc);

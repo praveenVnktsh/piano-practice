@@ -1,10 +1,11 @@
 // "Add to collection": a small popover anchored to a button (a piece's row in Pieces, or the
-// player's ⋯ menu). Each collection is a checkbox (in it / not in it); the last row makes a new
+// player's ⋯ menu). "Working on" comes first, then each collection, as checkboxes (in it / not
+// in it); the last row makes a new
 // collection with the piece already in it. Changes apply at once (src/collections/store.js).
 //
 //   openCollectionPicker({anchor, pieceId, title, onClose}) → {close()}
 import './collections.css';
-import {addToCollection, cleanName, createCollection, removeFromCollection, setFavourite, isFavourite} from './model.js';
+import {addToCollection, cleanName, createCollection, removeFromCollection, setWorkingOn, isWorkingOn, canWorkOn} from './model.js';
 import {collections, loadCollections, updateCollections, CHANGE_EVENT} from './store.js';
 
 let open = null;
@@ -30,13 +31,15 @@ export function openCollectionPicker({anchor, pieceId, title = '', onClose = () 
   function render() {
     const doc = collections();
     const rows = [];
-    const fav = document.createElement('label');
-    fav.className = 'cl-pop-row is-fav';
-    fav.innerHTML = '<input type="checkbox"><span class="cl-pop-star" aria-hidden="true"></span><span>Favourites</span>';
-    const favBox = fav.querySelector('input');
-    favBox.checked = isFavourite(doc, pieceId);
-    favBox.onchange = () => updateCollections(d => setFavourite(d, pieceId, favBox.checked));
-    rows.push(fav);
+    if (canWorkOn(pieceId)) {
+      const wo = document.createElement('label');
+      wo.className = 'cl-pop-row is-working';
+      wo.innerHTML = '<input type="checkbox"><span>Working on</span>';
+      const woBox = wo.querySelector('input');
+      woBox.checked = isWorkingOn(doc, pieceId);
+      woBox.onchange = () => updateCollections(d => setWorkingOn(d, pieceId, woBox.checked));
+      rows.push(wo);
+    }
     for (const c of doc.collections) {
       const row = document.createElement('label');
       row.className = 'cl-pop-row';
