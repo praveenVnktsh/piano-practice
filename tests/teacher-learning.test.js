@@ -6,7 +6,7 @@ import {join} from 'node:path';
 import {afterEach, describe, expect, test} from 'vitest';
 import {formatContext, main} from '../teacher/cli.js';
 import {teacherHandler} from '../teacher/plugin.js';
-import {progressReport, readCatalog, readProgressDoc} from '../teacher/report.js';
+import {progressReport, readCatalog, readProgressDoc, readWorkingOn} from '../teacher/report.js';
 import {
   addAssignment, addLetter, isDay, markLetterRead, readAssignments, readLetters, readThread, setAssignmentDone,
 } from '../teacher/store.js';
@@ -156,6 +156,24 @@ describe('CLI: assign, assignments, done, letter, letters, progress', () => {
     expect(text).toMatch(/ {6}Tempo feel: expressive · ♩ ≈ 72 · flex ±4.5% · beat-to-beat ±3.1% · drift -2%/);
     expect(text).toMatch(/ {6}Voicing: 80\/100 · The melody comes through\./);
     expect(text.match(/Phrasing:/g)).toHaveLength(2);
+  });
+});
+
+describe('the Working on folder for the teacher', () => {
+  test('progress lists Working on (top first, with status); readWorkingOn reads collections.json', () => {
+    const dir = fresh();
+    writeFileSync(join(dir, 'collections.json'), JSON.stringify({version: 1, favourites: ['swan-lake-theme', 'fur-elise'], collections: [], updatedAt: Date.UTC(2026, 10, 1)}));
+    expect(readWorkingOn(join(dir, 'collections.json'))).toEqual(['swan-lake-theme', 'fur-elise']);
+    expect(readWorkingOn(join(dir, 'missing.json'))).toEqual([]);
+    const catalog = [{id: 'fur-elise', title: 'Für Elise'}, {id: 'swan-lake-theme', title: 'Swan Lake (theme)'}];
+    const r = run(['progress'], fresh(), {progress: {events: []}, catalog, workingOn: readWorkingOn(join(dir, 'collections.json'))});
+    expect(r.code).toBe(0);
+    expect(r.out).toMatch(/Working on \(the student's folder, top first[^\n]*\n {2}Swan Lake \(theme\) \[swan-lake-theme\]: not started\n {2}Für Elise \[fur-elise\]: not started/);
+    expect(run(['progress'], fresh(), {progress: {events: []}, catalog, workingOn: []}).out).toMatch(/Working on[^\n]*\n {2}\(empty\)/);
+  });
+  test('formatContext shows the Working on list', () => {
+    const text = formatContext({player: null, workingOn: [{id: 'swan-lake-theme', title: 'Swan Lake (theme)'}, {id: 'fur-elise', title: 'Für Elise'}]});
+    expect(text).toMatch(/working on \(the student's folder, top first\): Swan Lake \(theme\) \[swan-lake-theme\], Für Elise \[fur-elise\]/);
   });
 });
 

@@ -48,7 +48,7 @@ export default defineConfig({
   // progressStore saves practice progress to .data/progress.json (dev server only).
   // teacher keeps the Teacher panel's conversation in .teacher/ (dev server only; teacher/cli.js answers).
   // recordings keeps recorded takes and mock-exam sheets in .data/recordings (dev server only; RECORDINGS_DIR overrides).
-  // collectionsStore keeps favourites and collections (setlists) in .data/collections.json (dev server only).
+  // collectionsStore keeps Working on (`favourites`) and collections (setlists) in .data/collections.json (dev server only).
   // backup exports/restores .data, .teacher and imported scores at /__backup (dev server only).
   // errorLog appends browser errors (window error / unhandledrejection) to .data/errors.log at /__errors
   //   (dev server only; ERRORS_DIR overrides; `node tools/errors.mjs` lists them).

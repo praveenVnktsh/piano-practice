@@ -1,7 +1,7 @@
 // What a message to the teacher carries along: the player's state, the current route, the
 // last few practice results (with their misses) and a short progress summary — now with
 // mastery per piece, the open piece's weakest bars, due reviews, plateaus, the graded-path
-// step, goals, the practice journal and open assignments.
+// step, goals, the practice journal, open assignments and the student's Working on folder.
 import {loadCatalogs} from '../app/catalog.js';
 import {barStatsFrom, dueReviews, goalProgress, plateaus, repertoire, troubleSpots} from '../progress/mastery.js';
 import {curriculum} from '../curriculum/levels.js';
@@ -132,6 +132,20 @@ export async function learningSummary(doc, {library, now = Date.now(), player = 
   }
 }
 
+/** The student's Working on folder (src/collections/), top first → [{id, title}], or undefined when empty. */
+export async function workingOnList({library} = {}) {
+  try {
+    const [{collections, loadCollections}, {workingOn}] = await Promise.all([import('../collections/store.js'), import('../collections/model.js')]);
+    const ids = workingOn(await loadCollections().catch(() => collections()));
+    if (!ids.length) return undefined;
+    const lib = library ?? (await catalog());
+    const title = id => lib.find(e => e.id === id)?.title;
+    return ids.slice(0, 30).map(id => ({id, title: title(id) || id}));
+  } catch {
+    return undefined;
+  }
+}
+
 /** Open assignments from the dev server (the teacher wrote them), or undefined. */
 async function openAssignments() {
   try {
@@ -157,6 +171,7 @@ export async function collectContext({recording} = {}) {
     recentResults: recentResults().slice(0, 3),
     trainer: load(TRAINER_KEY, null),
     progress: await progressSummary(),
+    workingOn: await workingOnList(),
     assignments: await openAssignments(),
     screen: {width: innerWidth, height: innerHeight},
     at: new Date().toISOString(),

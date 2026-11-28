@@ -1,10 +1,12 @@
-// Collections document: favourites and the student's own collections (setlists), shared by the
-// dev-server store (src/collections/plugin.js) and the browser (src/collections/store.js).
-// Pure functions, no DOM or Node APIs.
+// Collections document: "Working on" (the student's one personal folder) and their own
+// collections (setlists), shared by the dev-server store (src/collections/plugin.js) and the
+// browser (src/collections/store.js). Pure functions, no DOM or Node APIs.
 //
 // doc = {
 //   version: 1,
-//   favourites: ['<piece id>', ...],                 newest first, no duplicates
+//   favourites: ['<piece id>', ...],                 "Working on": newest first, reorderable, no duplicates
+//                                                    (stored as `favourites` for older documents and backups;
+//                                                    the app never calls it that)
 //   collections: [{id: 'c-<8–24 chars>', name, items: ['<piece id>', ...], createdAt, updatedAt}, ...],
 //   updatedAt,                                       ms; the newer document wins when two disagree
 // }
@@ -97,11 +99,32 @@ const mapCollection = (doc, id, fn, now) => {
   return hit ? touch({...doc, collections}, now) : doc;
 };
 
-export const isFavourite = (doc, pieceId) => doc.favourites.includes(pieceId);
+// ───────── "Working on" (stored as doc.favourites) ─────────
 
-export function setFavourite(doc, pieceId, on, now = Date.now()) {
-  if (!isPieceId(pieceId) || on === isFavourite(doc, pieceId)) return doc;
+/** Pieces that can go in Working on: not generated exercises or sight-reading pieces. */
+export const canWorkOn = pieceId => isPieceId(pieceId) && !/^(ex|sr):/.test(pieceId);
+
+/** The Working on list, most recently added first (or in the order the student set). */
+export const workingOn = doc => doc?.favourites ?? [];
+
+export const isWorkingOn = (doc, pieceId) => workingOn(doc).includes(pieceId);
+
+/** Adds (at the top) or removes a piece. Exercises can't be added. */
+export function setWorkingOn(doc, pieceId, on, now = Date.now()) {
+  if (on === isWorkingOn(doc, pieceId) || (on && !canWorkOn(pieceId))) return doc;
   const favourites = on ? [pieceId, ...doc.favourites].slice(0, MAX_FAVOURITES) : doc.favourites.filter(id => id !== pieceId);
+  return touch({...doc, favourites}, now);
+}
+
+/** Moves the Working on piece at `from` to index `to` (clamped). */
+export function moveWorkingOn(doc, from, to, now = Date.now()) {
+  const list = doc.favourites;
+  if (from < 0 || from >= list.length) return doc;
+  to = Math.max(0, Math.min(list.length - 1, to));
+  if (from === to) return doc;
+  const favourites = [...list];
+  const [it] = favourites.splice(from, 1);
+  favourites.splice(to, 0, it);
   return touch({...doc, favourites}, now);
 }
 
@@ -235,7 +258,8 @@ export function smartCollections(entries) {
 
 export const STATUS_FILTERS = ['learning', 'secure', 'polished', 'maintained'];
 
-/** Any stored value → {grade: 0–5 | null, period: name | null, composer: name | null, status: id | null, fav: bool}. */
+/** Any stored value → {grade: 0–8 | null, period: name | null, composer: name | null, status: id | null, working: bool}.
+ *  (`fav: true`, the filter's old name, still reads as `working`.) */
 export function normalizeFilters(v) {
   const f = isObj(v) ? v : {};
   return {
@@ -243,17 +267,17 @@ export function normalizeFilters(v) {
     period: PERIODS.includes(f.period) ? f.period : null,
     composer: typeof f.composer === 'string' && f.composer.trim() ? f.composer.trim().slice(0, 120) : null,
     status: STATUS_FILTERS.includes(f.status) ? f.status : null,
-    fav: f.fav === true,
+    working: f.working === true || f.fav === true,
   };
 }
 
-export const anyFilter = f => f.grade != null || f.period != null || f.composer != null || f.status != null || f.fav;
+export const anyFilter = f => f.grade != null || f.period != null || f.composer != null || f.status != null || f.working;
 
-/** A predicate over library entries. `statusOf(id)` and `favourite(id)` come from the caller. */
-export function filterPredicate(f, {statusOf = () => null, favourite = () => false} = {}) {
+/** A predicate over library entries. `statusOf(id)` and `working(id)` come from the caller. */
+export function filterPredicate(f, {statusOf = () => null, working = () => false} = {}) {
   return e => (f.grade == null || e.grade === f.grade)
     && (f.period == null || (e.period || periodOf(e.composer)) === f.period)
     && (f.composer == null || composerKey(e.composer) === f.composer)
     && (f.status == null || statusOf(e.id) === f.status)
-    && (!f.fav || favourite(e.id));
+    && (!f.working || working(e.id));
 }

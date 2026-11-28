@@ -266,15 +266,24 @@ mounted) and the public site shows one quiet line in Progress instead. sessionSt
 
 - **Catalog entries** carry `period` (`Baroque` | `Classical` | `Romantic` | `Modern`), from the composer
   (`periodOf()` in `src/collections/model.js`; `catalog.js` fills it in for entries without it).
-- **Collections** (`src/collections/`): `model.js` (pure: document validation, favourites, ordered
+- **Collections** (`src/collections/`): `model.js` (pure: document validation, Working on, ordered
   collections, periods, smart collections, Pieces filters), `store.js` (browser: dev server first,
   localStorage `piano-practice.collections` fallback, window event `collections:change`; setlists in play in
   sessionStorage `piano-practice.setlist`), `picker.js` ("Add to a collection" popover), `plugin.js`
   (dev server: `GET|PUT /__collections` → `.data/collections.json`; a PUT older than the file gets 409 + the
   newer doc). Document: `{version: 1, favourites: [pieceId], collections: [{id: 'c-…', name, items: [pieceId],
   createdAt, updatedAt}], updatedAt}`. Backups include it (validated on restore). Pieces remembers its filters
-  in `piano-practice.pieces.filters` = `{grade, period, composer, status, fav}`.
-- **Player**: ⋯ → Favourite / Add to a collection…; ⋯ → View → Harmony (setting `harmony`); Bars ▾ → Performance
+  in `piano-practice.pieces.filters` = `{grade, period, composer, status, working}` (an old `fav` reads as `working`).
+- **Working on** = the stored `favourites` list (the field keeps its name for existing data and backups; the UI
+  never says "favourite"): the student's one folder, newest first, reorderable (`setWorkingOn`, `moveWorkingOn`,
+  `workingOn`, `canWorkOn` in `model.js`; `ex:` / `sr:` ids can't be added). Pieces shows it first, always open
+  (`.pc-working`); each library row has a `＋ / ✓ Working on` toggle (`.pc-wo`, aria-pressed). Today's "your
+  piece" (`choosePiece` in `src/today/view.js`): an active learn plan, else the top of Working on, else the old
+  order. The teacher sees it as `context.workingOn = [{id, title}]` and in `node teacher/cli.js progress`
+  (read from `.data/collections.json`, or `COLLECTIONS_FILE`). To add a piece from outside the app: `GET
+  /__collections`, put the id at the front of `favourites`, raise `updatedAt` (ms, above the current one) and
+  `PUT /__collections` the whole document.
+- **Player**: ⋯ → Working on (toggle) / Add to a collection…; ⋯ → View → Harmony (setting `harmony`); Bars ▾ → Performance
   run; results card "Next in setlist →". Entry hints `mode` / `intent` / `view` apply to that piece only (never saved);
   `src/app/index.js` no longer applies them. `practice:result` may carry `performance: {score, accuracy, timing,
   evenness}`. Measures carry `key: {fifths, mode}` (score-core).

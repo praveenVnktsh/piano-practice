@@ -88,21 +88,24 @@
 .pc-more { margin: 40px 0 8px; text-align: center; font-family: var(--font-text); color: var(--ink-soft); }
 .pc-more-note { font-style: italic; }
 
-/* ───────── Row actions: ☆ favourite, + add to a collection, Remove (imports) ───────── */
+/* ───────── Row actions: ＋ / ✓ Working on, ⋯ add to a collection, Remove (imports) ───────── */
 .pc-link { padding-right: 92px; }
+.pc-work:has(.pc-wo.is-on) .pc-link { padding-right: 168px; }
 .pc-work:has(.pc-del) .pc-link { padding-right: 168px; }
+.pc-work:has(.pc-del):has(.pc-wo.is-on) .pc-link { padding-right: 244px; }
 .pc-acts { position: absolute; right: 0; top: 6px; display: flex; align-items: center; }
-.pc-star, .pc-add {
-  width: 44px; height: 44px; border: 0; border-radius: var(--radius-control); background: none; cursor: pointer;
-  display: grid; place-items: center; color: var(--ink-faint); font: 400 21px/1 var(--font-ui);
+.pc-wo, .pc-add {
+  min-width: 44px; height: 44px; padding: 0; border: 0; border-radius: var(--radius-control); background: none; cursor: pointer;
+  display: grid; place-items: center; color: var(--ink-faint); font: 300 22px/1 var(--font-ui);
   transition: color var(--dur) var(--ease), opacity var(--dur) var(--ease);
 }
-.pc-star::before { content: "☆"; }
-.pc-star.is-on { color: var(--brass); }
-.pc-star.is-on::before { content: "★"; }
-.pc-star:hover, .pc-add:hover { color: var(--ink); }
-.pc-star.is-on:hover { color: var(--brass); }
-.pc-add { font-size: 24px; font-weight: 300; opacity: 0; }
+.pc-wo:hover, .pc-add:hover { color: var(--ink); }
+.pc-wo.is-on {
+  padding: 0 8px; color: var(--brass);
+  font: 600 13px/1 var(--font-ui); font-variant: all-small-caps; letter-spacing: .08em; white-space: nowrap;
+}
+.pc-wo.is-on:hover { color: var(--ink); }
+.pc-add { font-size: 20px; opacity: 0; }
 .pc-work:hover .pc-add, .pc-add:focus-visible, .pc-add[aria-expanded="true"] { opacity: 1; }
 .pc-del {
   min-height: 44px; padding: 0 8px; margin-left: 2px;
@@ -113,6 +116,16 @@
 .pc-work:hover .pc-del, .pc-del:focus-visible { opacity: 1; }
 .pc-del:hover { color: var(--oxblood); }
 @media (hover: none) { .pc-del, .pc-add { opacity: 1; } }
+
+/* ───────── Working on: the student's folder, first on the page and always open ───────── */
+.pc-working { padding-top: 0; margin-bottom: 18px; }
+.pc-working-head { display: flex; align-items: baseline; gap: 10px; min-height: 48px; border-bottom: 1px solid var(--rule); margin-bottom: 2px; }
+.pc-working-h { margin: 0; font: 600 24px/1.15 var(--font-display); font-variant: small-caps; letter-spacing: .045em; color: var(--ink); }
+.pc-working-head .pc-coll-n { margin-left: auto; }
+.pc-working-head .pc-play { align-self: center; }
+.pc-working .pc-citems { padding-left: 2px; }
+.pc-working .pc-clink .pc-status { margin-left: auto; padding-left: 8px; }
+.pc-working-empty { margin: 10px 0 0; }
 .pc-acts button:focus-visible { outline: 2px solid var(--brass); outline-offset: -2px; }
 
 /* ───────── Filter row: Grade · Period · Composer · Status · ☆ (typographic, combinable) ───────── */
@@ -128,8 +141,6 @@
 .pc-f:hover { color: var(--ink); text-decoration-color: var(--rule-strong); }
 .pc-f.is-on { color: var(--ink); text-decoration-color: var(--brass); }
 .pc-f[aria-haspopup]::after { content: " ▾"; font-size: 11px; color: var(--ink-faint); }
-.pc-ffav { min-width: 44px; font: 400 19px var(--font-ui); letter-spacing: 0; padding: 0 8px; text-decoration: none; }
-.pc-ffav.is-on { color: var(--brass); }
 .pc-f:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; border-radius: 3px; }
 .pc-fmenu {
   position: absolute; z-index: 20; top: calc(100% + 4px); left: -10px; min-width: 210px; max-width: min(320px, calc(100vw - 32px));
@@ -170,7 +181,6 @@
 .pc-coll-name[aria-expanded="true"]::after { transform: rotate(90deg); }
 .pc-coll-name:hover { color: var(--brass); }
 .pc-coll-name:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
-.pc-coll-star { color: var(--brass); font-style: normal; margin-right: 8px; font-size: 18px; }
 .pc-coll-n { flex: none; font: 500 15px var(--font-text); font-variant: oldstyle-nums; color: var(--ink-soft); }
 .pc-play {
   flex: none; min-height: 36px; padding: 0 14px; border: 1px solid var(--rule-strong); border-radius: 999px; background: none; cursor: pointer;
@@ -220,7 +230,6 @@
   .pc-filters { gap: 0; }
   .pc-f { font-size: 13.5px; letter-spacing: .05em; padding: 0 2px; }
   .pc-fdot { padding: 0 3px; }
-  .pc-ffav { padding: 0 6px; }
   .pc-fmenu { left: -4px; }
   .pc-fwrap:nth-of-type(n+3) .pc-fmenu { left: auto; right: -4px; }
   .pc-coll-name { font-size: 20px; }
@@ -230,7 +239,8 @@
   .pc-coll-body { padding-left: 10px; }
   .pc-ctitle { font-size: 17px; }
   .pc-mv { width: 36px; }
-  .pc-work:has(.pc-del) .pc-link { padding-right: 84px; }
+  .pc-work:has(.pc-del) .pc-link, .pc-work:has(.pc-wo.is-on) .pc-link { padding-right: 84px; }
+  .pc-work:has(.pc-wo.is-on) .pc-acts { flex-direction: column; align-items: flex-end; }
   .pc-work:has(.pc-del) .pc-acts { flex-direction: column; align-items: flex-end; }
 }
 @media (prefers-reduced-motion: reduce) { .pc-fmenu { animation: none; } .pc-coll-name::after { transition: none; } }

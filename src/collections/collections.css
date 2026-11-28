@@ -17,9 +17,8 @@
 .cl-pop-row:first-child { border-top: 0; }
 .cl-pop-row input { width: 17px; height: 17px; margin: 0; accent-color: var(--brass); flex: none; }
 .cl-pop-row span:nth-of-type(1) { flex: none; }
-.cl-pop-row > span:not(.cl-pop-star):not(.cl-pop-n) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cl-pop-star::before { content: "☆"; color: var(--ink-soft); font: 18px var(--font-ui); }
-.cl-pop-row.is-fav input:checked + .cl-pop-star::before { content: "★"; color: var(--brass); }
+.cl-pop-row > span:not(.cl-pop-n) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cl-pop-row.is-working { font-style: italic; }
 .cl-pop-n { font: 500 14px var(--font-text); font-variant: oldstyle-nums; color: var(--ink-faint); }
 .cl-pop-new { display: flex; gap: 8px; margin-top: 6px; padding-top: 8px; border-top: 1px solid var(--rule); }
 .cl-pop-new input {

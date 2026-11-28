@@ -66,7 +66,7 @@ Status is updated in place: ⏳ planned · 🔨 in progress · ✅ done.
 ## Phase 7: Repertoire ✅
 - [x] P0 15–25 verified public-domain pieces across levels from Mutopia (Anna Magdalena Notebook, Burgmüller Op. 100, Czerny, Clementi sonatinas Op. 36, Schumann Album for the Young, Chopin Preludes, Tchaikovsky Album for the Young, Satie if available, Bach Inventions), each checked bar by bar and graded
 - [x] P1 Browse Mutopia (experimental tier): piano catalogue with search and filters, on-demand conversion with clear "unverified" labelling
-- [x] P1 Collections and setlists ("Grade 2 recital", "Bach"), favourites, period/composer/difficulty filters
+- [x] P1 Collections and setlists ("Grade 2 recital", "Bach"), Working on (was favourites), period/composer/difficulty filters
 - [x] P1 Converter coverage: key/time changes mid-piece, grace notes, ornaments, tremolos
 - [x] P2 MuseScore import guide + better handling of user MusicXML (repeats, voltas, multiple parts)
 

@@ -8,10 +8,13 @@ import {normalizeDoc, dayKey} from '../src/progress/model.js';
 import {lastDays, readingSummary, streaks, totalMinutes, exerciseStats} from '../src/progress/stats.js';
 import {dueReviews, goalProgress, plateaus, repertoire, troubleSpots, sectionMastery} from '../src/progress/mastery.js';
 import {curriculum} from '../src/curriculum/levels.js';
+import {normalizeDoc as normalizeCollections, workingOn as workingOnIds} from '../src/collections/model.js';
 import {barsName, heatStrip, ladderLine, learnPlan, learnPlans, planLine, tempoLadder} from './insights.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const PROGRESS_FILE = process.env.PROGRESS_FILE || join(ROOT, '.data', 'progress.json');
+// The student's Working on folder (src/collections/, stored as `favourites` in collections.json).
+export const COLLECTIONS_FILE = process.env.COLLECTIONS_FILE || join(ROOT, '.data', 'collections.json');
 export const CATALOGS = [join(ROOT, 'public', 'songs', 'catalog.json'), join(ROOT, 'public', 'songs', 'local', 'catalog.json')];
 
 export function readProgressDoc(file = PROGRESS_FILE) {
@@ -25,6 +28,15 @@ export function readProgressDoc(file = PROGRESS_FILE) {
     return doc;
   } catch {
     return normalizeDoc(null);
+  }
+}
+
+/** Working on piece ids, top first ([] when the file is missing or broken). */
+export function readWorkingOn(file = COLLECTIONS_FILE) {
+  try {
+    return workingOnIds(normalizeCollections(JSON.parse(readFileSync(file, 'utf8'))));
+  } catch {
+    return [];
   }
 }
 
@@ -44,9 +56,10 @@ const bars = s => (Array.isArray(s) ? `[${s[0]}, ${s[1]}] (bars ${s[0] + 1}–${
 
 /**
  * The report as text. `days` = how far back the "recent" sections look; `comments` = the
- * teacher's bar comments (teacher/store.js), listed under their piece.
+ * teacher's bar comments (teacher/store.js), listed under their piece; `workingOn` = the ids in
+ * the student's Working on folder, top first (readWorkingOn).
  */
-export function progressReport(doc, catalog = [], {now = Date.now(), days = 7, comments = []} = {}) {
+export function progressReport(doc, catalog = [], {now = Date.now(), days = 7, comments = [], workingOn = []} = {}) {
   const targets = Object.fromEntries(catalog.filter(e => e.tempo).map(e => [e.id, e.tempo]));
   const out = [];
   const week = lastDays(doc, days, now);
@@ -56,6 +69,14 @@ export function progressReport(doc, catalog = [], {now = Date.now(), days = 7, c
   out.push(`  per day: ${week.map(d => `${d.day.slice(5)} ${Math.round(d.minutes)}`).join(' · ')}`);
 
   const rep = repertoire(doc, {targets, now});
+  out.push('', 'Working on (the student\'s folder, top first — Today offers the top piece unless a learn plan is active):');
+  if (!workingOn.length) out.push('  (empty)');
+  for (const id of workingOn) {
+    const title = catalog.find(e => e.id === id)?.title || rep.find(m => m.songId === id)?.title || id;
+    const status = rep.find(m => m.songId === id)?.status || 'not started';
+    out.push(`  ${title} [${id}]: ${status}`);
+  }
+
   out.push('', 'Repertoire (status: learning → secure → polished → maintained)');
   if (!rep.length) out.push('  (nothing practised yet)');
   for (const m of rep.slice(0, 15)) {

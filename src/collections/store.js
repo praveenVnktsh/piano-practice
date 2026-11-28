@@ -1,4 +1,4 @@
-// Favourites and collections in the browser.
+// "Working on" and collections in the browser.
 //
 // The dev server's store (src/collections/plugin.js, .data/collections.json) is the source of
 // truth when it is there, so the Mac and the iPad share one set; a copy is kept in localStorage

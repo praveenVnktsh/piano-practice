@@ -122,7 +122,7 @@ export function validateServerPart(backup) {
       if (!isObj(json)) throw new HttpError(400, 'progress.json is not an object');
       data[name] = normalizeDoc(json);
     } else if (name === 'collections.json') {
-      // Favourites and collections (src/collections/): checked like a PUT to /__collections.
+      // Working on (stored as `favourites`) and collections (src/collections/): checked like a PUT to /__collections.
       try { data[name] = validateCollections(json); } catch (e) { throw new HttpError(400, `collections.json: ${e.message}`); }
     } else {
       const text = JSON.stringify(json);
