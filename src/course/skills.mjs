@@ -58,7 +58,6 @@ function onsetsByHand(events) {
 const handsWord = set => (set.has('r') && set.has('l') ? 'both' : set.has('l') ? 'left' : 'right');
 
 /** The skills a piece asks for. `entry` (the catalog entry) is accepted for future use (tempo, title). */
-// eslint-disable-next-line no-unused-vars -- part of the interface
 export function pieceSkills(score, entry = {}) {
   const measures = score?.measures || [], events = (score?.events || []).filter(e => Number.isFinite(e?.n) && Number.isFinite(e?.t));
   if (!events.length) return [];
