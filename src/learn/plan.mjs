@@ -3,10 +3,13 @@
 //
 // Phrases are grouped into passages of about 4–8 bars (groupPassages): short phrases are
 // merged up to a phrase boundary; a phrase is split only when it is longer than 8 bars.
+// A piece of two passages or more starts with
+//   hear    – the whole piece, listened to once
 // Each passage walks these steps, in order:
-//   listen  – hear the passage at the target tempo
+//   listen  – hear the passage at the target tempo (when it ends, the next step starts by itself)
 //   right   – right hand alone (Wait mode)           } only when the passage has
 //   left    – left hand alone (Wait mode)            } notes in both hands
+//   (a passage for one hand only gets that hand, in Wait mode)
 //   slow    – hands together, play along at ~60 % of the target tempo
 //   tempo   – hands together, play along, the slow-practice ladder up to the target tempo
 //   join    – this passage joined to the one before it, at tempo (not for the first)
@@ -24,11 +27,12 @@
 
 export const PASS = 90;              // accuracy (%) that completes a step
 export const SLOW = .6;              // "slowly": this share of the target tempo
-export const KINDS = ['listen', 'right', 'left', 'slow', 'tempo', 'join', 'through', 'whole'];
+export const KINDS = ['hear', 'listen', 'right', 'left', 'slow', 'tempo', 'join', 'through', 'whole'];
 export const PASSAGE_MIN = 4, PASSAGE_MAX = 8;
 
 // What to do, shown in the prompt when a step is set up.
 const HINTS = {
+  hear: 'Hear it all once, start to finish', alone: 'Wait mode: the music waits for each note',
   listen: 'Hear how it goes', right: 'The app plays the left hand and waits for you', left: 'The app plays the right hand and waits for you',
   slow: 'Play along, slowly and in time', tempo: 'A little faster after each clean pass', join: 'Play the two passages as one',
   through: 'You know this one already: play it through', whole: 'From the first bar to the last',
@@ -159,6 +163,15 @@ export function buildPlan({phrases = [], measures = [], events = []} = {}, {targ
     number[i] = src >= 0 ? number[src] : 0;
   });
   const total = fresh;
+  // A piece of two passages or more starts with one listen to the whole of it.
+  if (passages.length > 1) {
+    const first = passages[0].first, last = passages.at(-1).last;
+    steps.push({
+      key: `${first}-${last}:hear`, kind: 'hear', passage: 0, passages: total, section: [first, last],
+      hands: 'both', mode: 'timed', intent: 'listen', tempo: target, strategy: 'off', hint: HINTS.hear,
+      label: 'Listen to the whole piece', detail: `${barsLabel(measures, first, last)} · ♩ = ${target}`,
+    });
+  }
   passages.forEach((p, i) => {
     const section = [p.first, p.last];
     const same = p.from != null ? number[i] : -1;
@@ -170,9 +183,14 @@ export function buildPlan({phrases = [], measures = [], events = []} = {}, {targ
     });
     if (same >= 0) { add('through', {label: 'Play it through', same}); return; }
     add('listen', {intent: 'listen', label: 'Listen'});
-    if (inBars(p, 'r') && inBars(p, 'l')) {
+    const r = inBars(p, 'r'), l = inBars(p, 'l');
+    if (r && l) {
       add('right', {hands: 'right', mode: 'wait', tempo: slowTempo, label: 'Right hand'});
       add('left', {hands: 'left', mode: 'wait', tempo: slowTempo, label: 'Left hand'});
+    } else if (r || l) {
+      // One hand only: still in Wait mode first, before playing along.
+      const hand = r ? 'right' : 'left';
+      add(hand, {hands: hand, mode: 'wait', tempo: slowTempo, label: r ? 'Right hand, in Wait mode' : 'Left hand, in Wait mode', hint: HINTS.alone});
     }
     add('slow', {tempo: slowTempo, label: `Hands together, slowly (♩ = ${slowTempo})`});
     if (slowTempo < target) add('tempo', {tempo: slowTempo, goal: target, strategy: 'ladder', label: `Up to tempo (♩ = ${target})`});
@@ -231,7 +249,7 @@ export function planProgress(steps, done) {
 
 /** The button's words: "Passage 2 of 6 · Left hand" (just the label for a one-passage piece or the last step). */
 export const stepTitle = step => (!step ? '' : step.kind === 'through' ? `Same as passage ${step.same + 1} · ${step.label}`
-  : step.passages > 1 && step.kind !== 'whole' ? `Passage ${step.passage + 1} of ${step.passages} · ${step.label}` : step.label);
+  : step.passages > 1 && step.kind !== 'whole' && step.kind !== 'hear' ? `Passage ${step.passage + 1} of ${step.passages} · ${step.label}` : step.label);
 
 /** One line for the player: "Phrase 2 of 5 · Bars 5–8 — Left hand alone". */
 export const stepText = step => (step ? `${step.label} · ${step.detail}` : '');

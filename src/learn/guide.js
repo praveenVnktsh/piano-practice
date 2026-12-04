@@ -5,7 +5,8 @@
 //
 // - The plan (./plan.mjs): one quiet "Next step" button under the stage. It sets the step up
 //   through window.pianoPlayer (section, hands, mode, tempo, strategy); once set up, it starts
-//   it. A practice:result (or a finished listen) that meets the step ticks it off.
+//   it. A practice:result (or a finished listen) that meets the step ticks it off; a finished
+//   listen also starts the next step by itself (another listen, or a Wait step).
 //   Started from Bars ▾ → "Learn this piece, step by step" or from the first-look card.
 // - The first-look card (./first-look.mjs): before the first play of a piece, key, time,
 //   tempo, hand range and tricky bars, with "Listen first". Dismissed once, never shown again.
@@ -20,6 +21,7 @@ import {firstLook} from './first-look.mjs';
 import {getProgress} from '../progress/store.js';
 
 export const APPLY_KEY = 'piano-practice.learn.apply';
+const AUTO_START_MS = 900; // after a listen ends, a breath before the next step starts
 const SONG_STORE = id => 'piano-practice:song:' + id;
 const read = key => { try { return JSON.parse(localStorage.getItem(key)) || {}; } catch { return {}; } };
 const write = (key, v) => { try { localStorage.setItem(key, JSON.stringify({...read(key), ...v})); } catch {} };
@@ -242,9 +244,24 @@ export function attachLearn(api) {
     if (cur) setUp(cur); else refresh();
   });
 
+  // A listen that ends goes straight on: the next listen, or the next Wait step started (it waits
+  // for the first note); a play-along step is only set up, so its count-in doesn't surprise.
   function listened(section) {
     const cur = on ? currentStep(steps, done) : null;
-    if (cur && listenMeets(cur, section)) markDone(cur);
+    if (!cur || !listenMeets(cur, section)) return;
+    markDone(cur);
+    const next = currentStep(steps, done);
+    if (!next) return;
+    const mine = token;
+    setUp(next);
+    const go = next.intent === 'listen' || next.mode === 'wait';
+    if (!go) return;
+    api.flash(next.intent === 'listen' ? `Now: ${stepTitle(next)}` : `Your turn: ${next.label}`);
+    setTimeout(() => {
+      const st = player()?.getState?.();
+      if (mine !== token || !on || currentStep(steps, done) !== next || st?.playing || st?.practicing) return;
+      start(next);
+    }, AUTO_START_MS);
   }
 
   return {loaded, leaving, refresh, listened};

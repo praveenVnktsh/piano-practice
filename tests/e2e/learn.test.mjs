@@ -45,25 +45,27 @@ export const tests = [
       await page.waitFor(`document.querySelector('#player .first-look .quiet-btn')`, {what: 'the first-look card'});
       await page.click('#player .first-look .quiet-btn'); // "Learn it step by step"
       await page.waitFor(`!document.getElementById('learn-next').hidden`, {what: 'the Next step button'});
-      // Step 1 (listen) is set up: the button now starts it.
+      // Step 1 is the whole piece, heard once: set up, the button starts it.
       let s = await state(page);
       assert.equal(s.hands, 'both');
-      assert.match(await page.eval(`document.getElementById('learn-next').textContent`), /Step 1 of \d+.*Listen/);
-      // Finish the listen step quickly: tick it off by listening to the section's end.
-      const sec = s.section;
+      assert.deepEqual(s.section, [0, s.measureCount - 1]);
+      assert.match(await page.eval(`document.getElementById('learn-next').textContent`), /Step 1 of \d+.*Listen to the whole piece/);
       await page.eval(`window.pianoPlayer.setTempo(400); 1`);
       await page.click('#learn-next');
-      await page.waitFor(`/Next step|Right hand/.test(document.getElementById('learn-next').textContent) && !window.pianoPlayer.getState().playing`, {what: 'the listen step done', timeout: 40000});
-      // Step 2 (right hand) after Next step.
-      if (/Next step/.test(await page.eval(`document.getElementById('learn-next').textContent`))) await page.click('#learn-next');
+      // When it ends, the first passage's listen starts by itself.
+      await page.waitFor(`(s => s.playing && s.section[1] < s.measureCount - 1)(window.pianoPlayer.getState())`, {what: 'the passage listen started by itself', timeout: 40000});
+      await page.eval(`window.pianoPlayer.setTempo(400); 1`);
+      const sec = (await state(page)).section;
+      // When that ends: the right hand in Wait mode, already practising.
+      await page.waitFor(`(s => s.practicing && s.hands === 'right' && s.mode === 'wait')(window.pianoPlayer.getState())`, {what: 'Wait mode started by itself', timeout: 40000});
       s = await state(page);
       assert.deepEqual(s.section, sec);
-      assert.equal(s.hands, 'right');
-      assert.equal(s.mode, 'wait');
+      assert.match(await page.eval(`document.getElementById('learn-next').textContent`), /Right hand/);
       // A clean right-hand result ticks it off.
       await page.eval(`dispatchEvent(new CustomEvent('practice:result', {detail: {songId: ${JSON.stringify(song.id)}, title: 'x', section: ${JSON.stringify(sec)}, mode: 'wait', hands: 'right', tempo: 60, right: 20, wrong: 0, accuracy: 100, timing: null, durationMs: 4000, at: Date.now()}})); 1`);
       await page.waitFor(`/Left hand/.test(document.getElementById('learn-next').textContent)`, {what: 'the left-hand step next'});
-      assert.deepEqual(await page.eval(`JSON.parse(localStorage.getItem('piano-practice:song:' + ${JSON.stringify(song.id)})).learnDone.length`), 2);
+      assert.deepEqual(await page.eval(`JSON.parse(localStorage.getItem('piano-practice:song:' + ${JSON.stringify(song.id)})).learnDone.length`), 3);
+      await page.eval(`window.pianoPlayer.stop(); 1`);
       // The left-hand step, played for real with Loop on: the pass that completes it ends, then
       // the player stops quietly (no results card) on the next step.
       await page.click('#learn-next');
