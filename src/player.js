@@ -1,6 +1,7 @@
 import {passage, spelledName, FollowNotes, handGroups, handFilter, TimedGrader, TIMING, beatsOf, countIn, measureBeats, beatInfo, speedUpTempo, MissLog} from './score-core.mjs';
 import {createHighway} from './highway.js';
 import {follower, monotoneMap} from './motion.mjs';
+import {systemsOfPage, pageStarts, lastOnPage, pageOfSystem, systemAt} from './page-layout.mjs';
 import {mountQuickBars} from './app/quick-bars.js';
 import {isExerciseId} from './exercises/index.js';
 import {createPiano} from './piano.js';
@@ -251,17 +252,63 @@ export function createPlayer(root) {
   // ───────── Drawing ─────────
   // ───────── Unrolled sheet music ─────────
   // The whole piece is one long system that scrolls under a fixed playhead.
+  // Upright iPad ("page mode"): a page of music instead, systems broken for the card's width,
+  // the playhead moving line by line and the page turning by half a page (see showSheetPage).
   const sheetHost = q('#um-sheet');
   let sheetTrack = null, sheetSvg = null, sheetEls = new Map(), measureEls = new Map();
-  let anchors = [], anchorMap = monotoneMap([]), sheetX = 0, lit = new Set();
+  let anchors = [], sheetX = 0, lit = new Set();
+  // Systems (lines of music) on the score: [{first, last, top, bottom, x0, x1, t0, t1, anchors, map,
+  // offset}], one in the unrolled sheet. Score time <-> `u`, a position along all the systems laid end
+  // to end (u = offset + x on the system), so gliding and scrubbing work alike in both layouts.
+  let systems = [], sysRanges = [], uRanges = [];
+  let pageMode = false, uprightPref = 'page', pageKeyShown = '', pageRequest = 0, pageTimer = 0;
+  let pageList = [], sysShown = -1, phShown = '';
   // The music glides under the playhead between notes (Wait mode, stepping): a critically damped
   // spring, the same speed at 60 and 120 Hz. Playing in real time follows exactly.
   const sheetGlide = follower(.24, {epsilon: .5});
   let lastFrame = 0;
   let measureBoxes = [], pages = [], page = -1, manualPage = null, autoPage = -1;
+  // Upright iPad: clearly taller than wide, and wide enough to be a tablet.
+  const upright = () => innerHeight > innerWidth * 1.15 && innerWidth >= 560;
+  const wantPageMode = () => uprightPref === 'page' && (root.dataset.view === 'sheet' || root.dataset.view === 'pages') && upright();
+  // Printed size: a staff space of about 8.5 px (Verovio scale 38: a staff about 7 mm tall on an iPad),
+  // times zoom; Verovio breaks the systems for the card's width.
+  const PAGE_SCALE = 38;
+  function pageGeometry() {
+    const width = Math.floor(sheetHost.clientWidth);
+    const scale = Math.round(Math.max(20, Math.min(120, PAGE_SCALE * zoom)));
+    return {width, scale, key: width + '/' + scale};
+  }
   function mountSheet() {
-    // The playhead stays the track's last child (scrollSheet / showPage move it).
-    sheetHost.innerHTML = `<div class="sheet-track"><div class="trouble" aria-hidden="true"></div><div class="harmony" aria-hidden="true"></div>${song.fullSvg()}<div class="playhead"></div></div>` +
+    pageMode = wantPageMode();
+    root.classList.toggle('page-mode', pageMode);
+    if (pageMode) return mountPage();
+    pageKeyShown = '';
+    mountSvg(song.fullSvg());
+  }
+  // The page layout comes from Verovio (src/song.js pageSvg) a moment after the song; until then the
+  // card keeps what it shows. A piece too long for one page keeps the single line.
+  async function mountPage() {
+    const s0 = song, token = ++pageRequest, geo = pageGeometry();
+    if (!s0 || geo.width < 200) return;
+    let svg = null;
+    try { svg = await s0.pageSvg?.(geo); } catch (e) { console.warn('Page layout failed:', e); }
+    if (token !== pageRequest || s0 !== song) return;
+    if (!svg) { pageMode = false; root.classList.remove('page-mode'); pageKeyShown = ''; mountSvg(s0.fullSvg()); }
+    else { pageKeyShown = geo.key; mountSvg(svg); }
+    if (range) { markSection(); renderSheet(); }
+  }
+  // Orientation, card size, zoom or the setting changed: the other layout, or a new page layout.
+  function refreshLayout() {
+    if (!song) return;
+    if (wantPageMode() !== pageMode || pageMode && pageGeometry().key !== pageKeyShown) mountSheet();
+    else layoutSheet();
+  }
+  const refreshLayoutSoon = () => { clearTimeout(pageTimer); pageTimer = setTimeout(refreshLayout, 150); };
+  function mountSvg(svgText) {
+    // The playhead stays the track's last child (scrollSheet / showPage move it); the current
+    // system's highlight (page mode) its first.
+    sheetHost.innerHTML = `<div class="sheet-track"><div class="sys-band" aria-hidden="true" hidden></div><div class="trouble" aria-hidden="true"></div><div class="harmony" aria-hidden="true"></div>${svgText}<div class="playhead"></div></div>` +
       '<div class="page-clef" aria-hidden="true" hidden></div>' +
       '<div class="sel-ruler" title="Drag across bars to loop them"><span>Drag across bars to loop</span></div>';
     sheetTrack = sheetHost.firstElementChild;
@@ -269,7 +316,7 @@ export function createPlayer(root) {
     sheetEls = new Map([...sheetSvg.querySelectorAll('.note')].map(el => [el.id, el]));
     measureEls = new Map([...sheetSvg.querySelectorAll('.measure')].map(el => [el.id, el]));
     for (const seg of song.segments) sheetEls.get(seg.id)?.classList.add(seg.hand === 'l' ? 'h-l' : 'h-r');
-    labelled = false; fingered = false;
+    labelled = false; fingered = false; lit = new Set();
     layoutSheet();
   }
   // Letter names drawn inside each notehead (shown when "Note names" is on).
@@ -304,12 +351,14 @@ export function createPlayer(root) {
     fingered = true;
     const easy = current?.grade != null ? current.grade <= 1 : ['beginner', 'easy'].includes(current?.difficulty);
     drawSuggestedFingering(sheetSvg, sheetEls, song, fingeringFor(song, {beginner: easy}));
+    if (pageMode) layoutSheet(); // the numbers reach above and below the bars: the systems grew
   }
   // Size the system to the card and map score time → horizontal position.
   function unmountSheet() {
     sheetHost.replaceChildren();
     sheetTrack = sheetSvg = null; sheetEls = new Map(); measureEls = new Map();
-    anchors = []; anchorMap = monotoneMap([]); sheetX = sheetGlide.jump(0); lit = new Set();
+    anchors = []; sheetX = sheetGlide.jump(0); lit = new Set();
+    systems = []; sysRanges = []; uRanges = []; pageList = []; sysShown = -1; phShown = ''; pageRequest++;
     measureBoxes = []; pages = []; page = -1; manualPage = null; autoPage = -1; clefW = 0;
   }
   // The system's height: up to 300 px, or the whole card on a tablet standing upright (portrait),
@@ -325,36 +374,64 @@ export function createPlayer(root) {
   function layoutSheet() {
     if (!song || !sheetSvg || !sheetHost.clientHeight) return;
     const vb = sheetSvg.viewBox.baseVal;
-    // Zoom scales the system height; taller than the card, it scrolls vertically.
-    const h = systemHeight();
-    sheetHost.classList.toggle('tall', h > sheetHost.clientHeight + 1);
-    sheetSvg.style.height = h + 'px';
-    sheetSvg.style.width = (h * vb.width / vb.height) + 'px';
-    const base = sheetSvg.getBoundingClientRect().left;
-    const byTime = new Map();
+    if (pageMode) {
+      // The page at its own size (Verovio lays it out in px for the card); the pages turn, never scroll.
+      sheetHost.classList.remove('tall');
+      sheetSvg.style.width = vb.width + 'px';
+      sheetSvg.style.height = vb.height + 'px';
+    } else {
+      // Zoom scales the system height; taller than the card, it scrolls vertically.
+      const h = systemHeight();
+      sheetHost.classList.toggle('tall', h > sheetHost.clientHeight + 1);
+      sheetSvg.style.height = h + 'px';
+      sheetSvg.style.width = (h * vb.width / vb.height) + 'px';
+    }
+    const tr = sheetTrack.getBoundingClientRect(), base = tr.left, top0 = tr.top;
+    // Measure boxes on the score: for the systems, the trouble strip and pages.
+    measureBoxes = song.measures.map(m => {
+      const r = measureEls.get(m.id)?.getBoundingClientRect();
+      return r && r.width ? {x0: r.left - base, x1: r.right - base, top: r.top - top0, bottom: r.bottom - top0} : null;
+    });
+    systems = systemsOfPage(measureBoxes);
+    const sysOf = new Map();
+    systems.forEach((sy, i) => {
+      for (let k = sy.first; k <= sy.last; k++) { sysOf.set(song.measures[k].id, i); if (measureBoxes[k]) measureBoxes[k].sysTop = sy.top; }
+    });
+    const byTime = systems.map(() => new Map());
     for (const e of song.events) {
       const el = sheetEls.get(e.id); if (!el) continue;
+      const i = sysOf.get(el.closest('.measure')?.id); if (i == null) continue;
       const r = (el.querySelector('.notehead') || el).getBoundingClientRect();
       if (!r.width) continue;
       const x = r.left - base + r.width / 2;
-      byTime.set(e.t, Math.min(byTime.get(e.t) ?? Infinity, x));
+      byTime[i].set(e.t, Math.min(byTime[i].get(e.t) ?? Infinity, x));
     }
-    const last = song.measures.at(-1);
-    const lastEl = measureEls.get(last.id);
-    if (lastEl) byTime.set(last.end, lastEl.getBoundingClientRect().right - base);
-    anchors = [...byTime].sort((a, b) => a[0] - b[0]).filter(([, x], i, arr) => i === 0 || x > arr[i - 1][1]);
-    // A smooth curve through the notes: at a steady tempo the music glides, with no change of speed at
-    // each note, and still passes every note exactly when it sounds (Play along, Listen).
-    anchorMap = monotoneMap(anchors);
-    sheetX = sheetGlide.jump(xAt(livePos() ?? 0));
-    // Measure boxes on the system: for the trouble strip and for pages.
-    measureBoxes = song.measures.map(m => {
-      const r = measureEls.get(m.id)?.getBoundingClientRect();
-      return r && r.width ? {x0: r.left - base, x1: r.right - base} : null;
+    let offset = 0;
+    systems.forEach((sy, i) => {
+      sy.t0 = song.measures[sy.first].start; sy.t1 = song.measures[sy.last].end;
+      byTime[i].set(sy.t1, sy.x1); // the barline closing the system
+      sy.anchors = [...byTime[i]].sort((a, b) => a[0] - b[0]).filter(([, x], k, arr) => k === 0 || x > arr[k - 1][1]);
+      if (sy.anchors.length < 2) sy.anchors = [[sy.t0, sy.x0], [sy.t1, sy.x1]];
+      // A smooth curve through the notes: at a steady tempo the music glides, with no change of speed at
+      // each note, and still passes every note exactly when it sounds (Play along, Listen).
+      sy.map = monotoneMap(sy.anchors);
+      if (i) offset += systems[i - 1].x1 - sy.x0;
+      sy.offset = offset;
     });
-    clefW = buildPageClef(base);
-    pages = paginate(measureBoxes, Math.max(200, sheetHost.clientWidth - 2 * PAGE_PAD - clefW));
+    sysRanges = systems.map(sy => [sy.t0, sy.t1]);
+    uRanges = systems.map(sy => [sy.offset + sy.x0, sy.offset + sy.x1]);
+    anchors = systems.flatMap(sy => sy.anchors);
+    sheetX = sheetGlide.jump(xAt(livePos() ?? 0));
+    sysShown = -1; phShown = '';
     page = -1; manualPage = null; autoPage = -1;
+    if (pageMode) {
+      clefW = 0; pages = [];
+      pageList = pageStarts(systems, sheetHost.clientHeight - PAGE_TOP);
+    } else {
+      clefW = buildPageClef(base);
+      pages = paginate(measureBoxes, Math.max(200, sheetHost.clientWidth - 2 * PAGE_PAD - clefW));
+      pageList = [];
+    }
     drawTrouble();
     drawHarmony();
   }
@@ -396,12 +473,17 @@ export function createPlayer(root) {
     holder.append(svg);
     return w;
   }
+  // Score time → u (the position along the systems laid end to end; x on the unrolled sheet).
   function xAt(t) {
-    return anchors.length ? anchorMap.at(t) : 0;
+    if (!anchors.length) return 0;
+    const sy = systems[systemAt(sysRanges, t)];
+    return sy.offset + sy.map.at(t);
   }
-  // Inverse of xAt: horizontal position on the system → score time.
-  function tAt(x) {
-    return anchors.length ? anchorMap.inv(x) : 0;
+  // Inverse of xAt: u → score time.
+  function tAt(u) {
+    if (!anchors.length) return 0;
+    const sy = systems[systemAt(uRanges, u)];
+    return sy.map.inv(u - sy.offset);
   }
   function scrollSheet() {
     requestAnimationFrame(scrollSheet);
@@ -414,6 +496,7 @@ export function createPlayer(root) {
     const p = livePos(); if (p == null) return;
     const target = xAt(p);
     sheetX = playing || scrub || clock || external || REDUCED.matches || Math.abs(target - sheetX) > 2000 ? sheetGlide.jump(target) : sheetGlide.step(target, dt);
+    if (pageMode) return showSheetPage();
     if (view0 === 'pages' && pages.length) return showPage(p);
     const view = sheetHost.clientWidth;
     if (sheetTrack.style.clipPath) {
@@ -425,7 +508,41 @@ export function createPlayer(root) {
     sheetTrack.style.transform = `translateX(${offset}px)`;
     sheetTrack.lastElementChild.style.left = sheetX + 'px';
   }
-  new ResizeObserver(() => layoutSheet()).observe(sheetHost);
+  new ResizeObserver(() => { if (pageMode || pageMode !== wantPageMode()) refreshLayoutSoon(); else layoutSheet(); }).observe(sheetHost);
+  window.addEventListener('resize', () => { if (pageMode !== wantPageMode()) refreshLayoutSoon(); });
+
+  // ───────── Upright iPad: a page of music ─────────
+  // As many systems as fit the card; the playhead moves along the current system (faintly
+  // highlighted) and drops to the next. On reaching the page's last system the page turns so that
+  // system becomes the top of the next page. PageUp/PageDown (and ←/→ in Pages) turn it by hand.
+  const PAGE_TOP = 14;
+  const pageLast = k => lastOnPage(systems, pageList[k], sheetHost.clientHeight - PAGE_TOP);
+  function showSheetPage() {
+    const i = Math.max(0, systemAt(uRanges, sheetX)), sy = systems[i];
+    const auto = pageOfSystem(pageList, i);
+    if (auto !== autoPage) { autoPage = auto; manualPage = null; } // the music moved on: follow it again
+    const k = Math.max(0, Math.min(pageList.length - 1, manualPage ?? auto));
+    const ph = sheetTrack.lastElementChild;
+    if (k !== page) {
+      const forward = k > page, turned = page >= 0, first = systems[pageList[k]], last = systems[pageLast(k)];
+      page = k;
+      // The page's systems at the top of the card; the next one (only partly on the card) clipped.
+      sheetTrack.style.transform = `translateY(${PAGE_TOP - first.top}px)`;
+      sheetTrack.style.clipPath = `inset(${k ? Math.max(0, first.top - 2) : -40}px -40px ${Math.max(0, sheetTrack.offsetHeight - last.bottom - 4)}px -40px)`;
+      if (turned) { sheetTrack.classList.remove('turn-fwd', 'turn-back'); void sheetTrack.offsetWidth; sheetTrack.classList.add(forward ? 'turn-fwd' : 'turn-back'); }
+      q('#um-page').textContent = pageList.length > 1 ? `Page ${k + 1} of ${pageList.length}` : '';
+    }
+    if (i !== sysShown) {
+      sysShown = i;
+      const band = sheetTrack.firstElementChild;
+      band.hidden = false;
+      Object.assign(band.style, {left: sy.x0 - 6 + 'px', width: sy.x1 - sy.x0 + 12 + 'px', top: sy.top - 4 + 'px', height: sy.bottom - sy.top + 8 + 'px'});
+      ph.style.height = sy.bottom - sy.top + 8 + 'px';
+    }
+    ph.style.visibility = i >= pageList[k] && i <= pageLast(k) ? '' : 'hidden';
+    const at = `translate(${(sheetX - sy.offset).toFixed(1)}px, ${sy.top - 4}px)`;
+    if (at !== phShown) { phShown = at; ph.style.transform = at; }
+  }
 
   // ───────── Page-turn mode (⋯ → View → Pages) ─────────
   // The long system cut into card-wide pages of whole bars. The page turns a
@@ -461,6 +578,7 @@ export function createPlayer(root) {
     else if (!on && releaseAwake) { try { releaseAwake(); } catch {} releaseAwake = null; }
   }
   function turnPage(d) {
+    if (pageMode) return turnSheetPage(d);
     if (!song || !pages.length) return;
     const cur = page < 0 ? 0 : page, i = Math.max(0, Math.min(pages.length - 1, cur + d));
     if (i === cur) { flash(d > 0 ? 'Last page' : 'First page', 'good'); return; }
@@ -473,6 +591,22 @@ export function createPlayer(root) {
     manualPage = i; autoPage = pageAtTime(pages, song.measures, pos, beatLenAt(pos));
     draw();
     setStatus(`Page ${i + 1} of ${pages.length}`);
+  }
+
+  function turnSheetPage(d) {
+    if (!song || !pageList.length) return;
+    const cur = page < 0 ? 0 : page, i = Math.max(0, Math.min(pageList.length - 1, cur + d));
+    if (i === cur) { flash(d > 0 ? 'Last page' : 'First page', 'good'); return; }
+    if (playing || practicing) { manualPage = i; return; }
+    // Idle: move to the first bar of that page (within the section when possible).
+    const sy = systems[pageList[i]];
+    if (sy.first > range.last || sy.last < range.first) { manualPage = i; return; }
+    const m = song.measures[Math.max(range.first, Math.min(range.last, sy.first))];
+    finished = false;
+    pos = points.find(t => t >= m.start - EPS) ?? pos;
+    manualPage = null;
+    draw();
+    setStatus(`Page ${i + 1} of ${pageList.length}`);
   }
 
   // ───────── Score study: harmony (⋯ → View → Harmony) ─────────
@@ -506,7 +640,10 @@ export function createPlayer(root) {
       const el = document.createElement('span');
       const room = (xs[i + 1] ?? xs[i] + 200) - xs[i];
       el.className = 'hm' + (room < 34 ? ' tight' : '') + (song.measures[c.measure] && (c.measure < range?.first || c.measure > range?.last) ? ' out' : '');
-      el.style.left = xs[i] + 'px';
+      // Page mode: under the chord's own system.
+      const sy = pageMode ? systems[systemAt(sysRanges, c.t)] : null;
+      el.style.left = xs[i] - (sy?.offset ?? 0) + 'px';
+      if (sy) el.style.top = sy.bottom + 'px';
       el.style.maxWidth = Math.max(18, room - 4) + 'px';
       const num = document.createElement('b');
       num.className = 'hm-rn';
@@ -548,6 +685,7 @@ export function createPlayer(root) {
       const el = document.createElement('i'), b = measureBoxes[i];
       el.className = 'heat-' + heatLevel(st.accuracy);
       el.style.left = b.x0 + 'px'; el.style.width = Math.max(2, b.x1 - b.x0 - 2) + 'px';
+      if (pageMode) el.style.top = b.sysTop + 'px';
       el.title = `${measureName(song.measures[i])} · ${st.accuracy}%`;
       return el;
     }));
@@ -1681,6 +1819,8 @@ export function createPlayer(root) {
     if (keyForControl(e)) return; // typing, or Space/arrows on a focused toggle (hands, mode, loop)
     if (!root.isConnected || !root.getClientRects().length) return; // player not on screen
     // Pages view: arrows and PageUp/PageDown (Bluetooth page turners) turn the page.
+    // Upright page of music: PageUp/PageDown turn it in either view.
+    if (pageMode && song && !e.shiftKey && (e.key === 'PageDown' || e.key === 'PageUp')) { e.preventDefault(); turnPage(e.key === 'PageDown' ? 1 : -1); return; }
     const paged = root.dataset.view === 'pages' && song && !e.shiftKey;
     if (paged && ['PageDown', 'ArrowRight', 'ArrowDown'].includes(e.key)) { e.preventDefault(); turnPage(1); return; }
     if (paged && ['PageUp', 'ArrowLeft', 'ArrowUp'].includes(e.key)) { e.preventDefault(); turnPage(-1); return; }
@@ -1947,7 +2087,9 @@ export function createPlayer(root) {
       song.measures.forEach((m, i) => {
         const r = measureEls.get(m.id)?.getBoundingClientRect();
         if (!r || !r.width) return;
-        const d = e.clientX < r.left ? r.left - e.clientX : e.clientX >= r.right ? e.clientX - r.right + 1 : 0;
+        const dx = e.clientX < r.left ? r.left - e.clientX : e.clientX >= r.right ? e.clientX - r.right + 1 : 0;
+        const dy = e.clientY < r.top ? r.top - e.clientY : e.clientY > r.bottom ? e.clientY - r.bottom : 0; // page mode: several lines
+        const d = dx + dy;
         if (d < bestDist) { bestDist = d; best = i; }
       });
       return best;
@@ -1967,7 +2109,9 @@ export function createPlayer(root) {
       const ra = measureEls.get(song.measures[a].id)?.getBoundingClientRect();
       const rb = measureEls.get(song.measures[b].id)?.getBoundingClientRect();
       if (!ra || !rb) return;
-      Object.assign(band.style, {left: ra.left - hb.left + 'px', width: rb.right - ra.left + 'px', top: '0', height: '100%'});
+      if (!pageMode) Object.assign(band.style, {left: ra.left - hb.left + 'px', width: rb.right - ra.left + 'px', top: '0', height: '100%'});
+      else if (Math.abs(ra.top - rb.top) < 2) Object.assign(band.style, {left: ra.left - hb.left + 'px', width: rb.right - ra.left + 'px', top: ra.top - hb.top + 'px', height: Math.max(ra.bottom, rb.bottom) - ra.top + 'px'});
+      else Object.assign(band.style, {left: '0', width: '100%', top: Math.max(0, ra.top - hb.top) + 'px', height: Math.min(hb.bottom, rb.bottom) - Math.max(hb.top, ra.top) + 'px'});
     } else {
       const pps = highway.pixelsPerQuarter(), now = livePos() ?? 0;
       const yOf = t => hb.height - (t - now) * pps;
@@ -2198,7 +2342,10 @@ export function createPlayer(root) {
     root.classList.toggle('no-hands', st.hands === false);
     settingsModal.querySelector(`input[name="view"][value="${view}"]`).checked = true;
     q(`input[name="menu-view"][value="${view}"]`).checked = true;
-    q('#um-page').hidden = view !== 'pages';
+    // Upright iPad: a page of music (the default) or the one line.
+    uprightPref = st.upright === 'line' ? 'line' : 'page';
+    settingsModal.querySelector(`input[name="upright"][value="${uprightPref}"]`).checked = true;
+    q('#um-page').hidden = view !== 'pages' && !wantPageMode();
     // The strategy tag sits in the score card's head, or over the falling notes.
     const tag = q('#um-strategy');
     if (view === 'falling') q('#built-in-panel .view').append(tag); else q('#um-page').before(tag);
@@ -2222,7 +2369,7 @@ export function createPlayer(root) {
     root.classList.toggle('large-notes', large);
     q('#set-large').checked = large;
     highway.layout();
-    requestAnimationFrame(layoutSheet);
+    requestAnimationFrame(refreshLayout);
   }
   function setLoop(v) {
     loop = v; save({loop}); root.classList.toggle('looping', loop);
@@ -2242,7 +2389,7 @@ export function createPlayer(root) {
   };
   q('#settings-close').onclick = closeSettings;
   settingsModal.addEventListener('click', e => { if (e.target === settingsModal) closeSettings(); });
-  settingsModal.querySelectorAll('input[name="view"],input[name="labels"],input[name="playhead"]').forEach(input => input.onchange = () => {
+  settingsModal.querySelectorAll('input[name="view"],input[name="labels"],input[name="playhead"],input[name="upright"]').forEach(input => input.onchange = () => {
     if (input.name === 'view') viewHinted = false; // the student's own choice beats a piece's hint
     save({[input.name]: input.value}); applySettings(load()); if (input.name === 'view') draw();
   });
@@ -2371,7 +2518,8 @@ export function createPlayer(root) {
     zoom = Math.round(z * 100) / 100; save({zoom});
     root.style.setProperty('--sheet-zoom', zoom);
     q('#zoom-level').textContent = Math.round(zoom * 100) + '%';
-    requestAnimationFrame(layoutSheet);
+    if (pageMode) refreshLayoutSoon(); // a page of music: Verovio lays it out again at the new size
+    else requestAnimationFrame(layoutSheet);
   }
   root.querySelectorAll('input[name="sec-hands"]').forEach(i => i.onchange = () => setHands(i.value));
   root.querySelectorAll('input[name="sec-mode"]').forEach(i => i.onchange = () => setMode(i.value));
