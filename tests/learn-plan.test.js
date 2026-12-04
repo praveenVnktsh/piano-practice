@@ -17,8 +17,9 @@ describe('buildPlan', () => {
   const phrases = [{first: 0, last: 3}, {first: 4, last: 7}];
   const plan = buildPlan({phrases, measures, events}, {target: 100});
 
-  test('each phrase walks listen → right → left → slow → tempo, later phrases join the one before, then the whole piece', () => {
+  test('the whole piece is heard first; each phrase walks listen → right → left → slow → tempo, later phrases join the one before, then the whole piece', () => {
     expect(plan.map(s => s.key)).toEqual([
+      '0-7:hear',
       '0-3:listen', '0-3:right', '0-3:left', '0-3:slow', '0-3:tempo',
       '4-7:listen', '4-7:right', '4-7:left', '4-7:slow', '4-7:tempo', '0-7:join',
       '0-7:whole',
@@ -36,12 +37,17 @@ describe('buildPlan', () => {
     expect(stepText(by('4-7:left'))).toBe('Left hand · Passage 2 of 2 · Bars 5–8');
     expect(stepTitle(by('4-7:left'))).toBe('Passage 2 of 2 · Left hand');
     expect(stepTitle(by('0-7:whole'))).toBe('The whole piece');
+    expect(by('0-7:hear')).toMatchObject({section: [0, 7], hands: 'both', intent: 'listen', tempo: 100});
+    expect(stepTitle(by('0-7:hear'))).toBe('Listen to the whole piece');
+    expect(listenMeets(by('0-7:hear'), [0, 7])).toBe(true);
+    expect(listenMeets(by('0-7:hear'), [0, 3])).toBe(false);
   });
 
-  test('a phrase with one hand only skips the hands-separate steps; one phrase has no join or whole step', () => {
+  test('a phrase with one hand only practises that hand in Wait mode once; one phrase has no hear, join or whole step', () => {
     const rh = Array.from({length: 16}, (_, t) => ev(60, t));
     const p = buildPlan({phrases: [{first: 0, last: 3}], measures: bars(4), events: rh}, {target: 80});
-    expect(p.map(s => s.kind)).toEqual(['listen', 'slow', 'tempo']);
+    expect(p.map(s => s.kind)).toEqual(['listen', 'right', 'slow', 'tempo']);
+    expect(p[1]).toMatchObject({hands: 'right', mode: 'wait', label: 'Right hand, in Wait mode'});
   });
 
   test('a very slow target needs no separate "up to tempo" step', () => {
@@ -61,7 +67,8 @@ describe('buildPlan', () => {
     expect(third[0].detail).toBe('Bars 9–12 · same as passage 1');
     expect(stepTitle(third[0])).toBe('Same as passage 1 · Play it through');
     // Numbered among the new music: two passages, not three.
-    expect(p[0].detail).toBe('Passage 1 of 2 · Bars 1–4');
+    expect(p[0].kind).toBe('hear');
+    expect(p[1].detail).toBe('Passage 1 of 2 · Bars 1–4');
     expect(p.at(-1).key).toBe('0-11:whole');
     expect(p[0].hint).toBeTruthy();
   });
@@ -176,14 +183,14 @@ describe('step completion', () => {
   });
 
   test('the current step is the first not done; progress counts the done ones', () => {
-    expect(currentStep(plan, []).key).toBe('0-3:listen');
-    const done = new Set(['0-3:listen', '0-3:right']);
+    expect(currentStep(plan, []).key).toBe('0-7:hear');
+    const done = new Set(['0-7:hear', '0-3:listen', '0-3:right']);
     expect(currentStep(plan, done).key).toBe('0-3:left');
-    expect(planProgress(plan, done)).toEqual({done: 2, total: 12, index: 2});
+    expect(planProgress(plan, done)).toEqual({done: 3, total: 13, index: 3});
     // Keys from an older plan (other phrases) don't count.
     expect(planProgress(plan, ['9-12:listen']).done).toBe(0);
     expect(currentStep(plan, plan.map(s => s.key))).toBeNull();
-    expect(planProgress(plan, plan.map(s => s.key)).index).toBe(12);
+    expect(planProgress(plan, plan.map(s => s.key)).index).toBe(13);
   });
 
   test('isSetUp: the player already has the step’s bars, hands and mode', () => {

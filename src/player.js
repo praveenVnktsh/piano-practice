@@ -925,6 +925,7 @@ export function createPlayer(root) {
       setPrompt(next ? `Finished · <button type="button" class="link-btn prompt-link" data-setlist-next>Next in setlist → <i>${escapeHtml(next.title)}</i></button>`
         : 'Now choose <b>Practise</b> and play it yourself');
       learn?.listened([range.first, range.last]);
+      window.dispatchEvent(new CustomEvent('listen:end', {detail: {songId: current?.id ?? null, section: [range.first, range.last]}}));
     } else {
       practicing = false; grader = null; finished = true; pos = range.end; endSession(); setButtons(); draw();
       if (quiet && !perf) { setStatus('Step done'); return; } // the plan's prompt names the next step
@@ -2719,7 +2720,7 @@ export function createPlayer(root) {
       songId: current?.id ?? null, title: current?.title || song?.title || '', composer: current?.composer || song?.composer || '',
       section: range ? [range.first, range.last] : null, sectionLabel: song && range ? sectionLabel() : '',
       measureCount: song?.measures.length ?? 0, tempo: tempo(), targetTempo: song ? targetTempo() : null,
-      mode, hands, view: root.dataset.view, playing, practicing, loop, position: song && range ? livePos() : null,
+      mode, hands, intent, view: root.dataset.view, playing, practicing, loop, position: song && range ? livePos() : null,
       repair: repair ? {section: [repair.first, repair.last], clean: repair.clean, tempo: repair.tempo, original: {...repair.original, section: [...repair.original.section]}} : null,
       repairOffer: repairOffer && stuckOn ? [repairOffer.first, repairOffer.last] : null, controlKey,
       strategy, chain: chain ? {dir: chain.dir, section: [chain.first, chain.last], goal: [...chain.goal]} : null, latencyMs,
@@ -2746,6 +2747,8 @@ export function createPlayer(root) {
     setStrategy(v) { setStrategy(String(v).toLowerCase()); return getState(); },
     listen() { if (song && !playing) { if (practicing) stopAll(); intent = 'listen'; save({intent}); startListen(); } return getState(); },
     practice() { if (song) { intent = 'practice'; save({intent}); startPractice(); } return getState(); },
+    // Listen | Practise chosen without starting (a course step that listens first).
+    setIntent(v) { setIntent(v === 'listen' ? 'listen' : 'practice', {persist: false}); return getState(); },
     stop() { stopPublic(); return getState(); },
     // The loaded score, for the skill profile (src/course/profile-store.js).
     score() {

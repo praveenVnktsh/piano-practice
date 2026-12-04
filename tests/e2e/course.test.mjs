@@ -94,4 +94,22 @@ export const tests = [
       assert.equal(await page.eval(`JSON.parse(localStorage.getItem('${COURSES}') || '{}')['${ID}'] ?? null`), null);
     },
   },
+  {
+    name: 'Course: a passage step listens first (hands together), then switches to Wait mode and starts',
+    async run({base, page: open, assert}) {
+      const page = await open(VIEWPORTS.desktop);
+      await page.goto(base + '#/pieces', {settle: 100});
+      const rec = {pieceId: ID, stepId: 'e2e-passage', targetId: ID, title: 'Bars 1–2, right hand', type: 'passage',
+        setup: {section: [0, 1], hands: 'right', mode: 'wait', tempo: null}};
+      await page.eval(`sessionStorage.setItem('piano-practice.course-step', ${JSON.stringify(JSON.stringify(rec))}); localStorage.setItem('piano-practice:song:${ID}', JSON.stringify({firstLookSeen: true})); 1`);
+      await page.goto(base + `?c=${Date.now()}#/play/${ID}`);
+      await waitForSong(page);
+      await page.waitFor(`(s => s.intent === 'listen' && s.hands === 'both' && s.section[0] === 0 && s.section[1] === 1)(window.pianoPlayer.getState())`, {what: 'set up to listen first', timeout: 20000});
+      assert.equal((await page.eval('window.pianoPlayer.getState()')).mode, 'wait');
+      await page.eval(`window.pianoPlayer.setTempo(300); window.pianoPlayer.listen(); 1`);
+      await page.waitFor(`(s => s.practicing && s.hands === 'right' && s.mode === 'wait' && s.intent === 'practice')(window.pianoPlayer.getState())`, {what: 'Wait mode started after the listen', timeout: 30000});
+      assert.deepEqual((await page.eval('window.pianoPlayer.getState()')).section, [0, 1]);
+      await page.eval(`window.pianoPlayer.stop(); sessionStorage.removeItem('piano-practice.course-step'); 1`);
+    },
+  },
 ];
