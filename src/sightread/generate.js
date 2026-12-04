@@ -1,6 +1,12 @@
 // Sight-reading pieces: a fresh, short two-hand piece at a level, generated from a seed.
 //
 //   generateSightReading('grade-2', 4821) → {title, musicxml, level, key, mode, time, tempo, bars, rh, lh, harmony}
+//   generateSightReading(null, seed, constraints) → the same, in a piece's style (the course's sight-reading):
+//     constraints = {fifths, mode: 'major' | 'minor', hands: 'right' | 'left' | 'both', low, high (MIDI range
+//     of the melody), values: [note values in quarter notes], bars: 2–16, seed, time?: [3, 4]}; see
+//     normalizeSightReadingConstraints. The melody keeps to the key, the range (widened only to reach
+//     the nearest tonic when the range holds none) and the values; 'right' / 'left' put the melody in
+//     that hand and rests in the other; 'both' adds a left hand under a right-hand melody.
 //
 // How a piece is made:
 //   1. key, metre and a harmony plan (one chord a bar, ending V – I) from the level;
@@ -27,6 +33,71 @@ const MINOR = {I: 'i', IV: 'iv', V: 'V', vi: 'VI', ii: 'iv'};
 const FINAL = {'4/4': [['w', 3], ['h h', 2], ['q q h', 2]], '3/4': [['dh', 3], ['q h', 2]], '2/4': [['h', 1]], '6/8': [['dh', 3], ['dq dq', 1]]};
 const DIV = 12;
 
+// ───── constraints (the course's sight-reading in a piece's style) ─────
+const KEY_IDS = {major: ['Cb', 'Gb', 'Db', 'Ab', 'Eb', 'Bb', 'F', 'C', 'G', 'D', 'A', 'E', 'B', 'Fs', 'Cs'],
+  minor: ['Ab', 'Eb', 'Bb', 'F', 'C', 'G', 'D', 'A', 'E', 'B', 'Fs', 'Cs', 'Gs', 'Ds', 'As']};
+/** Note values a constrained passage may use (quarter notes). */
+export const SR_VALUES = [0.25, 1 / 3, 0.5, 0.75, 1, 1.5, 2, 3, 4];
+export const SR_TIMES = [[2, 4], [3, 4], [4, 4], [6, 8]];
+// Figures per metre kind: [tokens, the values they use, weight].
+const CUSTOM_CELLS = {
+  simple: [['q', [1], 5], ['h', [2], 2], ['dh', [3], 1], ['w', [4], .5], ['e e', [.5], 3], ['dq e', [1.5, .5], 2],
+    ['s s s s', [.25], 1.2], ['e s s', [.5, .25], 1.2], ['s s e', [.25, .5], 1], ['de s', [.75, .25], 1.2], ['t t t', [1 / 3], 1.5]],
+  compound: [['dq', [1.5], 3], ['q e', [1, .5], 4], ['e e e', [.5], 3], ['dh', [3], .5], ['e q', [.5, 1], 1]],
+};
+const sameValue = (a, b) => Math.abs(a - b) < 1e-3;
+const intIn = (v, lo, hi) => (Number.isInteger(v) && v >= lo && v <= hi ? v : null);
+
+/** Clean constraints (canonical: values sorted, defaults filled), or null when any field is invalid. */
+export function normalizeSightReadingConstraints(c) {
+  if (!c || typeof c !== 'object' || Array.isArray(c)) return null;
+  const fifths = intIn(c.fifths, -7, 7);
+  const mode = c.mode === 'major' || c.mode === 'minor' ? c.mode : null;
+  const hands = ['right', 'left', 'both'].includes(c.hands) ? c.hands : null;
+  const low = intIn(c.low, 21, 108), high = intIn(c.high, 21, 108);
+  const bars = c.bars == null ? 4 : intIn(c.bars, 2, 16);
+  const seed = c.seed == null ? 1 : intIn(c.seed, 1, 2 ** 31 - 1);
+  if (fifths == null || !mode || !hands || low == null || high == null || high - low < 4 || bars == null || seed == null) return null;
+  if (!Array.isArray(c.values) || !c.values.length) return null;
+  const values = [];
+  for (const v of c.values) {
+    const known = SR_VALUES.find(x => typeof v === 'number' && sameValue(x, v));
+    if (known == null) return null;
+    if (!values.includes(known)) values.push(known);
+  }
+  values.sort((a, b) => a - b);
+  const out = {fifths, mode, hands, low, high, values, bars, seed};
+  if (c.time != null) {
+    const t = Array.isArray(c.time) && SR_TIMES.find(x => x[0] === c.time[0] && x[1] === c.time[1]);
+    if (!t) return null;
+    out.time = [...t];
+  }
+  return out;
+}
+
+// A level-shaped description of the constraints for the generator.
+function constrainedLevel(c) {
+  const time = c.time || [4, 4];
+  const compound = time[1] === 8;
+  const fits = vals => vals.every(v => c.values.some(x => sameValue(x, v)));
+  let cells = CUSTOM_CELLS[compound ? 'compound' : 'simple'].filter(([, vals]) => fits(vals)).map(([t, , w]) => [t, w]);
+  if (!cells.length) cells = compound ? [['dq', 1]] : [['q', 1]];
+  // The left hand under a melody: as plain as the values allow.
+  const L = barLength(time);
+  const lh = c.hands !== 'both' ? 'none' : c.values.some(v => sameValue(v, L)) ? 'fifths'
+    : !compound && c.values.some(v => sameValue(v, 2)) && c.values.some(v => sameValue(v, 1)) ? 'walk' : c.values.some(v => sameValue(v, 1)) ? 'broken' : 'fifths';
+  return {id: 'custom', keys: [[KEY_IDS[c.mode][c.fifths + 7], c.mode]], times: [time], bars: c.bars, range: [c.low, c.high],
+    steps: {0: .4, 1: 6, 2: 3, 3: 1, 4: .8}, cells: {simple: cells, compound: cells}, lh,
+    tempo: c.values[0] <= .25 + 1e-6 ? 60 : 72, constraints: c};
+}
+
+// A harmony plan for any number of bars, ending V – I.
+function planFor(bars, r) {
+  if (PLANS[bars]) return pickOne(r, PLANS[bars]);
+  const body = ['I', 'IV', 'V', 'I', 'vi', 'IV', 'ii', 'V', 'I', 'IV', 'I', 'V', 'vi', 'IV'];
+  return [...body.slice(0, Math.max(0, bars - 2)), 'V', 'I'];
+}
+
 /** A deterministic random stream per (level, seed). */
 function streamFor(levelId, seed) {
   let h = 2166136261;
@@ -34,16 +105,21 @@ function streamFor(levelId, seed) {
   return rng((h ^ Math.imul(Number(seed) | 0, 2654435761)) >>> 0);
 }
 
-export function generateSightReading(levelId, seed = 1) {
-  const level = srLevelById(levelId);
+export function generateSightReading(levelId, seed = 1, constraints = null) {
+  let level, c = null;
+  if (constraints) {
+    c = normalizeSightReadingConstraints({...constraints, seed: constraints.seed ?? seed});
+    if (!c) throw Error('Invalid sight-reading constraints');
+    level = constrainedLevel(c);
+  } else level = srLevelById(levelId);
   if (!level) throw Error('Unknown sight-reading level ' + levelId);
-  const r = streamFor(level.id, seed);
+  const r = c ? streamFor(`custom:${c.fifths}:${c.mode}:${c.hands}:${c.low}:${c.high}:${c.values.join(',')}:${c.bars}:${c.time || ''}`, c.seed) : streamFor(level.id, seed);
   const [keyId, mode] = pickOne(r, level.keys);
   const tonic = parseKey(keyId);
   const time = pickOne(r, level.times);
   const compound = time[1] === 8;
   const fifths = keyFifths(tonic, mode === 'minor' ? 'harmonic-minor' : 'major');
-  const plan = pickOne(r, PLANS[level.bars]).map(n => (mode === 'minor' ? MINOR[n] : n));
+  const plan = planFor(level.bars, r).map(n => (mode === 'minor' ? MINOR[n] : n));
   const chords = plan.map(n => chordFromNumeral(tonic, mode, n));
 
   // ───── right-hand rhythm ─────
@@ -51,16 +127,26 @@ export function generateSightReading(levelId, seed = 1) {
   const rhythm = [];
   for (let b = 0; b < level.bars; b++) {
     if (b === level.bars - 1) {
-      const fin = FINAL[time.join('/')].filter(([t]) => level.id !== 'beginner' || t === 'w' || t === 'q q h');
-      rhythm.push(fillBar({cells: [[weighted(r, fin.map(f => [f[0], f[1]])), 1]]}, time, r));
+      let fin = FINAL[time.join('/')].filter(([t]) => level.id !== 'beginner' || t === 'w' || t === 'q q h');
+      if (c) fin = fin.filter(([t]) => t.split(' ').every(tok => c.values.some(v => sameValue(v, TOKEN_VALUE[tok]))));
+      if (c && !fin.length) rhythm.push(fillBar(cells, time, r, {last: true}));
+      else rhythm.push(fillBar({cells: [[weighted(r, fin.map(f => [f[0], f[1]])), 1]]}, time, r));
     } else rhythm.push(fillBar(cells, time, r, {first: b === 0}));
   }
 
   // ───── melody ─────
   const scaleMode = mode === 'minor' ? 'harmonic-minor' : 'major';
-  const pool = scaleRun(tonic, scaleMode, 1, 50)
-    .map((p, i) => ({p, m: midi(p), deg: i % 7}))
-    .filter(x => x.m >= level.range[0] && x.m <= level.range[1]);
+  const all = scaleRun(tonic, scaleMode, 1, 50).map((p, i) => ({p, m: midi(p), deg: i % 7}));
+  let [lowest, highest] = level.range;
+  if (c) {
+    // A range with no tonic in it reaches out to the nearest one (the tune ends there).
+    const inRange = all.filter(x => x.m >= lowest && x.m <= highest);
+    if (!inRange.some(x => x.deg === 0)) {
+      const t = all.filter(x => x.deg === 0).reduce((a, x) => (Math.min(Math.abs(x.m - lowest), Math.abs(x.m - highest)) < Math.min(Math.abs(a.m - lowest), Math.abs(a.m - highest)) ? x : a));
+      lowest = Math.min(lowest, t.m); highest = Math.max(highest, t.m);
+    }
+  }
+  const pool = all.filter(x => x.m >= lowest && x.m <= highest);
   const chordDegs = chords.map(c => c.tones.map(t => pool.find(x => sameClass(x.p, t))?.deg).filter(d => d != null));
   const slots = [];
   rhythm.forEach((bar, b) => { let pos = 0; for (const e of bar) { if (!e.rest) slots.push({b, e, pos}); pos += e.dur; } });
@@ -70,7 +156,7 @@ export function generateSightReading(levelId, seed = 1) {
   let idx = weighted(r, pool.map((x, i) => [i, chordDegs[0].includes(x.deg) ? (x.deg === 0 ? 3 : 2) / (1 + Math.abs(i - centre)) : 0]));
   let prevStep = 0;
   // Five-finger levels stay in one position: never more than four steps apart.
-  const span = level.range[1] - level.range[0] <= 7 ? 4 : 99;
+  const span = highest - lowest <= 7 ? 4 : 99;
   slots.forEach((slot, n) => {
     const left = slots.length - 1 - n;
     if (n === 0) { slot.idx = idx; return; }
@@ -130,6 +216,7 @@ export function generateSightReading(levelId, seed = 1) {
     const above = (t, from) => { let m = from + 1; while (((m % 12) + 12) % 12 !== pitchClass(t)) m++; return atMidi(t, m); };
     const third = above(c.third, rm), fifth = above(c.fifth, rm);
     const N = (dur, ...ps) => ({dur, pitches: ps});
+    if (level.lh === 'none') return [{dur: L, rest: true}];
     if (b === level.bars - 1) return level.lh === 'roots' ? [N(L, root)] : [N(L, root, fifth)];
     switch (level.lh) {
       case 'roots': return [N(L, root)];
@@ -147,15 +234,26 @@ export function generateSightReading(levelId, seed = 1) {
 
   // Starting fingers: RH from its lowest note when the tune fits under five fingers; LH 5 on the root.
   const idxs = slots.map(s => s.idx), lo = Math.min(...idxs), hi = Math.max(...idxs);
-  const rhFinger = hi - lo <= 4 ? slots[0].idx - lo + 1 : null;
+  let rhFinger = hi - lo <= 4 ? slots[0].idx - lo + 1 : null;
   const keyName = `${pitchName(tonic)} ${mode}`;
   const title = `Study in ${keyName} · ${time.join('/')}`;
   const tempo = compound ? Math.round(level.tempo * 1.25) : level.tempo;
-  const musicxml = toMusicXML({title, fifths, time, tempo, rh, lh, fingers: {rh: rhFinger, lh: 5}});
-  return {title, musicxml, level: level.id, key: keyId, mode, fifths, time, tempo, bars: level.bars, rh, lh, harmony: plan, seed};
+  // The left hand alone: the melody moves to the bass staff (starting finger from its top note), the right hand rests.
+  let [upper, lower, lhFinger] = [rh, lh, level.lh === 'none' ? null : 5];
+  if (c?.hands === 'left') {
+    upper = rh.map(() => [{dur: L, rest: true}]);
+    lower = rh;
+    lhFinger = hi - lo <= 4 ? hi - slots[0].idx + 1 : null;
+    rhFinger = null;
+  }
+  const musicxml = toMusicXML({title, fifths, time, tempo, rh: upper, lh: lower, fingers: {rh: rhFinger, lh: lhFinger}});
+  const out = {title, musicxml, level: level.id, key: keyId, mode, fifths, time, tempo, bars: level.bars, rh: upper, lh: lower, harmony: plan, seed: c ? c.seed : seed};
+  if (c) out.constraints = c;
+  return out;
 }
 
 const sameClass = (a, b) => a.step === b.step && a.alter === b.alter;
+const TOKEN_VALUE = {w: 4, dh: 3, h: 2, dq: 1.5, q: 1, de: .75, e: .5, s: .25, t: 1 / 3};
 
 // ───────── MusicXML ─────────
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');

@@ -46,11 +46,28 @@ export function resolveEntry(id) {
   if (id.startsWith('mutopia:')) return import('../mutopia/convert.js').then(m => m.resolveMutopiaEntry(id));
   // Generated sight-reading pieces (src/sightread/): "sr:<level>:<seed>".
   if (id.startsWith('sr:')) return import('../sightread/index.js').then(m => m.resolveSightReading(id));
+  // A course's own little exercise (src/course/steps.mjs 'notes'), compiled on the Mac: "cn:<id>".
+  if (id.startsWith('cn:')) return courseNotesEntry(id);
   if (!isExerciseId(id)) return null;
   const r = resolveExercise(id);
   return r && {entry: {...r.entry, kind: 'exercise', source: r.source}, source: r.source};
 }
 export {resolveExercise, isExerciseId};
+
+const COURSE_STEP_KEY = 'piano-practice.course-step'; // src/course/store.js STEP_KEY
+
+/** "cn:<id>" → the course server's compiled MusicXML; the title is the course step's. */
+export function courseNotesEntry(id) {
+  const nid = id.slice(3);
+  if (!/^[A-Za-z0-9_-]{1,64}$/.test(nid)) return null;
+  let title = 'Course exercise';
+  try {
+    const rec = JSON.parse(sessionStorage.getItem(COURSE_STEP_KEY) || 'null');
+    if (rec?.targetId === id && typeof rec.title === 'string' && rec.title) title = rec.title;
+  } catch {}
+  const file = BASE.replace(/\/?$/, '/') + `__course/notes/${encodeURIComponent(nid)}.musicxml`;
+  return {entry: {id, title, kind: 'course-notes', file}, source: {url: file}};
+}
 
 /** Song source for loadSong() from any library entry. */
 export function songSource(entry) {

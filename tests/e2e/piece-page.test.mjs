@@ -23,7 +23,8 @@ export const tests = [
       for (const want of ['Pyotr Ilyich Tchaikovsky', 'Grade 1', 'B minor', '4/4', '8 bars', '♩ = 66', 'Both hands']) assert.ok(text.includes(want), `shows “${want}”: ${text}`);
       assert.equal(await page.eval(`document.querySelector('.pp .pp-play').textContent.trim()`), '▶Play');
       assert.equal(await page.eval(`document.querySelector('.pp .pp-play').getAttribute('href')`), '#/play/' + ID);
-      assert.equal(await page.eval(`document.querySelector('.pp [data-course-start]').hidden`), true, 'the course waits for a later update');
+      await page.waitFor(`!document.querySelector('.pp [data-course-start]').hidden`, {what: 'the optional course offered'});
+      assert.equal(await page.eval(`document.querySelector('.pp [data-course-start]').textContent`), 'Learn it with a course');
       assert.deepEqual(await overflow(page), []);
 
       // Play: the whole piece in the player.

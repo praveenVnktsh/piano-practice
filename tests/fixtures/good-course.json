@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "pieceId": "swan-lake-theme",
+  "note": "Mostly reading the treble above the staff, then the piece.",
+  "steps": [
+    {"stage": "check", "type": "exercise", "title": "B minor scale, hands together", "why": "The piece is in B minor and you have not played its scale yet.",
+      "params": {"type": "scale", "key": "B", "mode": "minor", "hands": "both", "octaves": 1}},
+    {"stage": "skills", "type": "passage", "title": "Bars 1–2 in Wait mode", "why": "You played A5 for F♯5 four times in these bars.",
+      "params": {"first": 0, "last": 1, "hands": "right", "mode": "wait", "tempo": null}},
+    {"stage": "piece", "type": "plan", "title": "Learn the piece step by step", "why": "Everything it needs is in place.", "params": {}}
+  ]
+}
