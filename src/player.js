@@ -2008,21 +2008,51 @@ export function createPlayer(root) {
     let drag = null, pinch = null;
     const touches = new Map();
     const spread = () => { const [a, b] = [...touches.values()]; return Math.hypot(a.x - b.x, a.y - b.y) || 1; };
+    const midpoint = () => { const [a, b] = [...touches.values()]; return {x: (a.x + b.x) / 2, y: (a.y + b.y) / 2}; };
+    // Vertical panning: a zoomed-in (tall) sheet scrolls inside its card; otherwise the page scrolls.
+    const panTop = () => sheetHost.classList.contains('tall') ? sheetHost.scrollTop : window.scrollY;
+    const panTo = top => { if (sheetHost.classList.contains('tall')) sheetHost.scrollTop = top; else window.scrollTo(window.scrollX, top); };
     if (axis === 'x') {
-      // Two-finger pinch on the sheet zooms it (iPad).
-      const forget = e => { touches.delete(e.pointerId); if (touches.size < 2) pinch = null; };
+      // Two fingers on the sheet (iPad): spread or pinch them to zoom; move them together to pan
+      // (sideways scrubs through the music, up/down scrolls). Fingers always drift a little, so the
+      // gesture only becomes a zoom once the spread clearly changes, and a pan once the pair moves.
+      const forget = e => {
+        touches.delete(e.pointerId);
+        if (touches.size < 2 && pinch) {
+          if (pinch.mode === 'pan' && pinch.scrub) scrubEnd();
+          if (pinch.mode) suppressClick = true;
+          pinch = null;
+        }
+      };
       el.addEventListener('pointerdown', e => {
         if (e.pointerType !== 'touch') return;
         touches.set(e.pointerId, {x: e.clientX, y: e.clientY});
         if (touches.size === 2) {
           if (drag) { clearTimeout(drag.hold); if (drag.active && !drag.select && !drag.pan) scrubEnd(); hideSelection(); el.classList.remove('selecting'); drag = null; }
-          pinch = {dist: spread(), zoom};
+          pinch = {dist: spread(), zoom, mid: midpoint(), mode: null};
         }
       }, true);
       el.addEventListener('pointermove', e => {
         if (!touches.has(e.pointerId)) return;
         touches.set(e.pointerId, {x: e.clientX, y: e.clientY});
-        if (pinch && touches.size === 2) { e.preventDefault(); setZoom(pinch.zoom * spread() / pinch.dist); }
+        if (!pinch || touches.size !== 2) return;
+        e.preventDefault();
+        const d = spread(), m = midpoint();
+        const dx = m.x - pinch.mid.x, dy = m.y - pinch.mid.y;
+        if (!pinch.mode) {
+          const stretch = Math.abs(d - pinch.dist);
+          if (stretch > Math.max(36, pinch.dist * .18)) {
+            pinch.mode = 'zoom'; pinch.dist = d; pinch.zoom = zoom; // start from here: no jump
+          } else if (Math.hypot(dx, dy) > 10) {
+            pinch.mode = 'pan'; pinch.mid = m; pinch.top = panTop();
+            pinch.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+            if (pinch.axis === 'x' && song && range && scrubBegin()) pinch.scrub = scrub.t;
+          }
+          return;
+        }
+        if (pinch.mode === 'zoom') setZoom(pinch.zoom * d / pinch.dist);
+        else if (pinch.axis === 'y') panTo(pinch.top - dy);
+        else if (pinch.scrub != null) scrubTo(sheetTime(pinch.scrub, -dx));
       }, true);
       for (const type of ['pointerup', 'pointercancel']) el.addEventListener(type, forget, true);
       el.addEventListener('gesturestart', e => e.preventDefault());
@@ -2049,7 +2079,7 @@ export function createPlayer(root) {
     el.addEventListener('pointermove', e => {
       if (!drag || e.pointerId !== drag.id || pinch) return;
       const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-      if (drag.pan) { e.preventDefault(); sheetHost.scrollTop = drag.pan.top - dy; return; }
+      if (drag.pan) { e.preventDefault(); panTo(drag.pan.top - dy); return; }
       if (drag.select) {
         e.preventDefault();
         drag.select.to = measureAtPoint(axis, e);
@@ -2060,8 +2090,8 @@ export function createPlayer(root) {
       if (!drag.active) {
         if (Math.hypot(dx, dy) < 6) return; // still a click (or a long-press in progress)
         clearTimeout(drag.hold);
-        if (axis === 'x' && Math.abs(dy) > Math.abs(dx) && sheetHost.classList.contains('tall')) {
-          drag.pan = {top: sheetHost.scrollTop}; drag.active = true;
+        if (axis === 'x' && e.pointerType !== 'mouse' && Math.abs(dy) > Math.abs(dx) * 1.2 || axis === 'x' && Math.abs(dy) > Math.abs(dx) && sheetHost.classList.contains('tall')) {
+          drag.pan = {top: panTop()}; drag.active = true;
           try { el.setPointerCapture(e.pointerId); } catch {}
           return;
         }
