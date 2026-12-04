@@ -33,6 +33,12 @@ the `/__teacher` dev-server plugin and `teacher/` CLI. Exercise, sight-reading a
 `#/exercises`, …) redirect to `#/pieces`. Progress data (`.data/progress.json`) is untouched;
 `.teacher/` is left on disk, unread.
 
+### Upright iPad: a printed page
+
+In portrait the score shows like printed sheet music: several systems stacked at printed size,
+the playhead moving line by line, half-page turns (the last line of a page becomes the first of
+the next). Landscape is unchanged. A setting can switch portrait back to one line.
+
 ## The course
 
 The course is optional. It never locks or gates anything: the student can play the whole piece,
