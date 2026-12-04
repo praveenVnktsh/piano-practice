@@ -51,6 +51,35 @@ A course belongs to one piece and has four stages, shown as a checklist on the p
 Each step opens in the player; when its result arrives (`practice:result`) the step is marked
 done (or not) and the next step is offered.
 
+### Skill profile: learning from everything the student plays
+
+Most playing happens in **Listen** with the piano connected (the progress file has 55 Listen
+sessions and 4 graded results), and today Listen ignores the piano. From now on, every note the
+student plays is used — without changing how any mode behaves:
+
+- **Listen**: each score note is matched to piano input within ±250 ms of the moment it sounds
+  (same pitch = clean, a different pitch at that moment = wrong with what was played, nothing =
+  skipped). Bars where the student played nothing at all are ignored — they were just listening.
+- **Wait**: wrong tries before the right note, and what was played instead.
+- **Play along**: clean / wrong / missed, plus the timing error in ms.
+
+`src/course/recorder.mjs` turns a session into per-note outcomes; `src/course/profile.mjs` (pure)
+tags each score note and folds the outcomes into counters per tag, decayed so recent playing
+counts most (half-life ~3 weeks):
+
+- reading: pitch + clef (e.g. `read:bass:E3`), ledger lines, accidentals against the key
+- confusions: what is played instead (`E4→A3` repeatedly = a bass/treble mix-up, a third off =
+  misreading lines/spaces)
+- intervals and leaps per hand; position shifts
+- rhythm: note value and position (dotted, off-beat, sixteenths, triplets, after rests), timing
+  bias (rushes / drags) in Play along
+- hands together vs alone; chords (size); key of the piece; tempo
+
+The profile is stored in `.data/skills.json` (localStorage on the public site), updated at the
+end of each session, and is the main input to `evidence.mjs` and to Claude's plan. A short
+**"What the app has noticed"** list (strengths and the top recurring mistakes, in plain words)
+shows on the piece page and in Settings.
+
 ### Units
 
 - `src/course/skills.mjs` (pure) — `pieceSkills(score)` → `[{id, label, detail}]`. Skill ids:
@@ -88,7 +117,7 @@ A step whose generator throws is skipped with a note. Course JSON from disk is v
 
 ## Testing
 
-Unit: skills for known pieces (Swan Lake theme: B minor, dotted rhythm, F♯–B range), evidence
+Unit: recorder (Listen matching window, ignore silent bars), profile tagging/decay/confusions, skills for known pieces (Swan Lake theme: B minor, dotted rhythm, F♯–B range), evidence
 from fixture progress docs, rules planner, `validateCourse` rejects bad plans, plugin with a fake
 `claude` binary (good JSON, garbage, timeout). E2E: Pieces order, piece page, start a course
 (rules), finish a check step, the next step is offered. Removed places: their tests go with them;
