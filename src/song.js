@@ -25,6 +25,15 @@ const OPTIONS = {
 
 let toolkitPromise;
 const sharedToolkit = () => toolkitPromise ??= createToolkit();
+// Element ids come from a fixed seed, so the same score loaded again (the page layout below)
+// gets the same ids as the song's events.
+const ID_SEED = 7;
+
+// Upright iPad (src/player.js, page mode): the piece laid out as a page of music, systems broken
+// by Verovio for the card's width. A toolkit of its own keeps one song's document loaded for
+// re-layout on resize and zoom; it is created on first use.
+let pageToolkitPromise, pageLoaded = null;
+const pageToolkit = () => pageToolkitPromise ??= createToolkit();
 
 export async function loadSong(source = {}) {
   if (typeof source === 'string') source = {url: source};
@@ -35,6 +44,7 @@ export async function loadSong(source = {}) {
     try { input.text = prepareMusicXml(input.text).xml; } catch { /* Verovio reports what's wrong */ }
   }
   tk.setOptions(OPTIONS);
+  tk.resetXmlIdSeed(ID_SEED);
   const ok = input.zip ? tk.loadZipDataBase64(input.zip) : tk.loadData(input.text);
   if (!ok || !tk.getPageCount()) throw Error('Could not read this score. Is it MusicXML, MXL or MEI?');
   // MusicXML (and MXL) imports carry every sounding pitch in the MEI: read them in one pass.
@@ -54,7 +64,30 @@ export async function loadSong(source = {}) {
     noteNames: noteNames(score.mei, score.segments),
     printedFingering: printedFingering(score.mei), // {fingers, bars} (src/fingering/printed.mjs)
     fullSvg: () => svg,
+    pageSvg: opts => pageSvg(input, opts),
   };
+}
+
+/**
+ * The whole piece as one tall page `width` px wide at Verovio `scale` (%), systems broken for that
+ * width. → SVG text, or null when it needs more than one page (the player then keeps one line).
+ */
+async function pageSvg(input, {width, scale}) {
+  const tk = await pageToolkit();
+  const opts = {breaks: 'auto', scale, pageWidth: Math.round(width * 100 / scale), pageHeight: 60000, adjustPageHeight: true, adjustPageWidth: false,
+    pageMarginLeft: 60, pageMarginRight: 20, pageMarginTop: 30, pageMarginBottom: 30, spacingSystem: 10};
+  if (pageLoaded !== input) {
+    pageLoaded = null;
+    tk.setOptions({...OPTIONS, ...opts});
+    tk.resetXmlIdSeed(ID_SEED);
+    const ok = input.zip ? tk.loadZipDataBase64(input.zip) : tk.loadData(input.text);
+    if (!ok) return null;
+    pageLoaded = input;
+  } else {
+    tk.setOptions(opts);
+    tk.redoLayout();
+  }
+  return tk.getPageCount() === 1 ? safeSvg(tk.renderToSVG(1)) : null;
 }
 
 // ───────── Fast pitches ─────────
