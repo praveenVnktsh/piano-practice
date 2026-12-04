@@ -1620,8 +1620,8 @@ export function createPlayer(root) {
   }
   q('#perform-run').onclick = startPerformance;
 
-  // ───────── Working on and collections (⋯ menu) ─────────
-  // Generated pieces (exercises, sight-reading) aren't kept in Working on or collections.
+  // ───────── Working on (⋯ menu) ─────────
+  // Generated pieces (exercises, sight-reading) aren't kept in Working on.
   const collectable = () => !!current && canWorkOn(String(current.id));
   function showWorkingOn() {
     const group = q('#collect-group');
@@ -1636,13 +1636,6 @@ export function createPlayer(root) {
     const on = !isWorkingOn(collections(), current.id);
     updateCollections(d => setWorkingOn(d, current.id, on));
     flash(on ? 'Added to Working on.' : 'Taken out of Working on.');
-  };
-  q('#collect-btn').onclick = () => {
-    if (!collectable()) return;
-    const entry = current, anchor = q('#more-btn');
-    closePopovers();
-    import('./collections/picker.js').then(m => m.openCollectionPicker({anchor, pieceId: entry.id, title: entry.title}))
-      .catch(e => console.warn('Collections unavailable:', e));
   };
   window.addEventListener(COLLECTIONS_EVENT, showWorkingOn);
 

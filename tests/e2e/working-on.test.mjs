@@ -6,7 +6,7 @@ import {VIEWPORTS, waitForSong} from './helpers.mjs';
 const KEY = 'piano-practice.collections';
 const stored = page => page.eval(`(JSON.parse(localStorage.getItem('${KEY}') || 'null') || {favourites: []}).favourites`);
 const fresh = async (page, base, hash) => {
-  await page.goto(base + '#/today', {settle: 100});
+  await page.goto(base + '#/pieces', {settle: 100});
   await page.eval(`['${KEY}', '${KEY}.pending', 'piano-practice.pieces.filters'].forEach(k => localStorage.removeItem(k)); 1`);
   await page.goto(base + `?wo=${Date.now()}` + hash); // a new document: the store reads the cleared copy
 };

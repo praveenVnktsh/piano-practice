@@ -1,5 +1,5 @@
 // A calm, skippable introduction on first launch (docs/ROADMAP.md, Phase 11).
-// Shown once (localStorage flag); Progress → Settings → "Show the introduction again" reopens it.
+// Shown once (localStorage flag); Settings → Help → "The introduction" reopens it.
 // The dialog itself (src/onboarding/dialog.js) is loaded only when it is shown.
 export const SEEN_KEY = 'piano-practice.onboarded';
 

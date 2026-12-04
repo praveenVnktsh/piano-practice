@@ -1,5 +1,5 @@
 // The player: open a piece from Pieces and go back; Listen starts and stops; Practise accepts
-// the on-screen keys; a technique exercise opens.
+// the on-screen keys; a technique exercise opens from its address.
 import {VIEWPORTS, waitForRoute, waitForSong} from './helpers.mjs';
 
 const state = page => page.eval('window.pianoPlayer.getState()');
@@ -66,13 +66,10 @@ export const tests = [
     },
   },
   {
-    name: 'a technique exercise opens in the player',
+    name: 'a technique exercise opens in the player from its address',
     async run({base, page: open, assert}) {
       const page = await open(VIEWPORTS.portrait);
-      await page.goto(base + '#/technique');
-      await waitForRoute(page, '#/technique');
-      await page.waitFor(`document.querySelector('.tq-start')`, {what: 'the Start button'});
-      await page.click('.tq-start');
+      await page.goto(base + '#/play/' + encodeURIComponent('ex:scale:G:major:both:2:up-down'));
       await waitForRoute(page, '#/play/');
       await waitForSong(page);
       const s = await state(page);

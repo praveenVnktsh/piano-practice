@@ -15,10 +15,7 @@ export function el(tag, attrs = {}, ...children) {
 
 // Fine-line icons (24 × 24, stroked). Drawn to sit with the hairline rules.
 export const ICONS = {
-  today: 'M3 17.5h18M6.5 17.5a5.5 5.5 0 0 1 11 0M12 6.5V4M6.2 9.7 4.6 8.1M17.8 9.7l1.6-1.6M8 20.5h8',
   pieces: 'M6 3.5h8.5L18.5 7.5v13H6zM14.5 3.5v4h4M8.5 11h7.5M8.5 13.5h7.5M8.5 16h7.5',
-  exercises: 'M9.5 3.5h5l4 17h-13zM7.4 15.5h9.2M12 15.5l3.6-8.5',
-  progress: 'M4 3.5v17h16.5M7.5 15l3.5-4 3 2.5 5-6.5',
   settings: 'M4 7.5h9.5M17.5 7.5H20M4 16.5h2.5M10.5 16.5H20M15.5 5v5M8.5 14v5',
   back: 'M14.5 6 8.5 12l6 6',
   theme: 'M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM12 3.5v17',

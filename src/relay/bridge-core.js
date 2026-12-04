@@ -1,6 +1,6 @@
 // The MIDI bridge, reusable: reads the piano with Web MIDI and forwards every note through the
 // dev server to the other devices (midi-relay/plugin.js, src/midi-relay.js). bridge.html runs one
-// (src/bridge.js), and so does the app itself on the Mac (src/relay/app-relay.js → Today's
+// (src/bridge.js), and so does the app itself on the Mac (src/relay/app-relay.js → the Pieces
 // "Piano & iPad" card), so the student needn't keep a second tab open.
 //
 //   const bridge = createBridge({announceIdle})

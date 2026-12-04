@@ -1,4 +1,4 @@
-// Regressions from the QA pass over the student journeys (Today, Pieces, the player, sight-reading).
+// Regressions from the QA pass over the student journeys (Pieces, the player, exercises, sight-reading).
 // The browser profile is shared by every e2e test: each test resets the storage it relies on.
 import {VIEWPORTS, waitForRoute, waitForSong} from './helpers.mjs';
 
@@ -67,44 +67,21 @@ export const tests = [
     },
   },
   {
-    name: 'Today: after a clean warm-up the card offers the next step, not "Once more"',
+    name: 'an exercise is the whole piece: after a clean pass there is no dead "Next section"',
     timeout: 120000,
     async run({base, page: open, assert, sleep}) {
       const page = await open(VIEWPORTS.desktop);
-      await page.goto(base + '#/today', {settle: 100});
-      await reset(page, ['piano-practice.progress.local']);
-      // A student past the first lessons (Phase 13): Today's first movement is then the warm-up.
-      await page.eval(`['keyboard', 'fingers', 'middle-c', 'first-tunes'].forEach(id => window.dispatchEvent(new CustomEvent('trainer:result',
-        {detail: {level: 'lesson:' + id, right: 10, wrong: 0, accuracy: 100, avgMs: 900, durationMs: 60000, at: Date.now(), passed: true}}))); 1`);
-      await sleep(300);
-      await page.goto(base + '?warm#/today');
-      await page.waitFor(`document.querySelector('.td-action.btn-primary')`, {what: 'the warm-up'});
-      const first = await page.eval(`document.querySelector('.td-card .td-title').textContent`);
-      assert.match(await page.eval(`document.querySelector('.td-card .td-action').textContent`), /Begin the warm-up/);
-      // Today re-renders once progress has loaded; a click that lands on the replaced card does
-      // nothing, so retry until the player actually opens (seen on slower CI machines).
-      for (let attempt = 0; ; attempt++) {
-        await page.click('.td-card .td-action');
-        await sleep(400);
-        if (await page.eval(`document.documentElement.dataset.route === 'play'`)) break;
-        if (attempt >= 4) throw new Error('the warm-up button did not open the player');
-      }
+      await page.goto(base + '#/play/' + encodeURIComponent('ex:scale:C:major:both:1:up-down'));
       await waitForSong(page);
       await page.eval(`window.pianoPlayer.setMode('wait'); window.pianoPlayer.setHands('both'); 1`);
       await page.click('#um-practice');
       await page.click('#um-play');
       assert.ok(await playThrough(page, sleep), 'the results card');
       assert.match(await page.eval(`document.getElementById('um-acc').textContent`), /100/);
-      // The exercise is the whole piece: there is no next section to offer.
       assert.equal(await page.eval(`document.getElementById('um-complete-next').hidden`), true, 'no dead "Next section"');
       await page.click('#um-complete-close');
       await page.click('#player-back');
-      await waitForRoute(page, '#/today');
-      await page.waitFor(`document.querySelector('.td-card .td-done')`, {what: 'warm-up marked done'});
-      const title = await page.eval(`document.querySelector('.td-card .td-title').textContent`);
-      assert.notEqual(title, first, 'the path moved on');
-      assert.equal(await page.eval(`document.querySelector('.td-card .td-action').textContent.trim()`), 'Next step');
-      await reset(page, ['piano-practice.progress.local']);
+      await waitForRoute(page, '#/pieces');
     },
   },
   {
@@ -112,7 +89,7 @@ export const tests = [
     timeout: 120000,
     async run({base, page: open, assert, sleep}) {
       const page = await open(VIEWPORTS.desktop);
-      await page.goto(base + '#/today', {settle: 100});
+      await page.goto(base + '#/pieces', {settle: 100});
       await page.eval(`localStorage.setItem('piano-practice:settings', JSON.stringify({...JSON.parse(localStorage.getItem('piano-practice:settings') || '{}'), view: 'falling'})); 1`);
       await page.goto(base + '?sr#/play/' + encodeURIComponent('sr:beginner:4821'));
       await waitForSong(page);

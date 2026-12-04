@@ -1,7 +1,7 @@
 // In-app help: a "?" overlay typeset like a programme booklet (what each place does, how
 // practising works, keyboard shortcuts, the iPad bridge, where data lives, backup).
 // Opened with Shift+/ (?) anywhere, the "?" in the navigation rail's footer, the player's
-// ⋯ → Help (#help-btn) and Progress → Settings. The content is loaded on first use.
+// ⋯ → Help (#help-btn) and Settings → Help. The content is loaded on first use.
 import {el, keyForControl} from '../app/dom.js';
 
 let open = null;   // the open overlay's {close}

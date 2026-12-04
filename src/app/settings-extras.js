@@ -6,7 +6,7 @@ import {mountBackupControls} from '../pwa/backup.js';
 import {openHelp} from '../help/index.js';
 import {openOnboarding} from '../onboarding/index.js';
 import {progressWhere} from '../progress/store.js';
-import {MAC_ONLY, onMac} from './mac.js';
+import {onMac} from './mac.js';
 import {el} from './dom.js';
 
 export function mountSettingsExtras(settings) {
@@ -29,7 +29,7 @@ export function mountSettingsExtras(settings) {
   for (const g of [help, data]) anchor ? anchor.before(g) : card.append(g);
   progressWhere().then(w => {
     where.textContent = w === 'disk' ? 'Your progress is kept on your Mac (.data/progress.json) and shared by every device using this dev server.'
-      : onMac() ? 'Your progress is kept in this browser.' : `Your progress is kept in this browser. ${MAC_ONLY}`;
+      : onMac() ? 'Your progress is kept in this browser.' : 'Your progress is kept in this browser. On your Mac the app keeps it on disk: “Take this progress to your Mac” above carries it there.';
   }).catch(() => {});
   return {destroy() { help.remove(); data.remove(); }};
 }

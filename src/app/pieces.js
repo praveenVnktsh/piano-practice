@@ -21,7 +21,6 @@ import {
   moveItem, moveWorkingOn, normalizeFilters, periodOf, removeFromCollection, renameCollection, setWorkingOn, workingOn,
 } from '../collections/model.js';
 import {collections, loadCollections, startSetlist, updateCollections, CHANGE_EVENT as COLLECTIONS_EVENT} from '../collections/store.js';
-import {openCollectionPicker} from '../collections/picker.js';
 
 const FILTERS_KEY = 'piano-practice.pieces.filters';
 const OLD_FILTER_KEY = 'piano-practice.pieces.filter'; // the status chips before the filter row
@@ -135,8 +134,6 @@ export function mountPieces(container, {library, head}) {
         canWorkOn(entry.id) ? el('button', {type: 'button', class: 'pc-wo' + (on ? ' is-on' : ''), 'aria-pressed': String(on), 'aria-label': `Working on ${title}`,
           title: on ? 'In Working on — tap to take it out' : 'Add to Working on',
           onclick: () => { updateCollections(d => setWorkingOn(d, entry.id, !on)); }}, on ? '✓ Working on' : '＋') : null,
-        el('button', {type: 'button', class: 'pc-add', 'aria-haspopup': 'dialog', 'aria-expanded': 'false', 'aria-label': `Add ${title} to a collection`, title: 'Add to a collection…',
-          onclick: e => openCollectionPicker({anchor: e.currentTarget, pieceId: entry.id, title})}, '⋯'),
         entry.kind === 'import' ? el('button', {type: 'button', class: 'pc-del', 'aria-label': `Remove ${title}`, onclick: () => { confirming = entry.id; render(); focusRow(entry.id, '.text-btn'); }}, 'Remove') : null));
     return li;
   }
@@ -424,11 +421,6 @@ export function mountPieces(container, {library, head}) {
               importsWhere === 'mac' ? ' (MusicXML or MEI) — it’s kept on your Mac, so your iPad sees it too.' : ' (MusicXML or MEI) — it stays in this browser.')));
       }
       if (!hasCollections && !narrowed) nodes.push(collectionsSection(false));
-    }
-    if (!narrowed) {
-      nodes.push(el('p', {class: 'pc-more'},
-        el('a', {href: '#/pieces/mutopia', class: 'text-btn'}, 'Browse the Mutopia library →'),
-        el('span', {class: 'pc-more-note'}, ' Hundreds of free classical scores, converted as you open them (unverified).')));
     }
     const active = document.activeElement;
     const focusedId = list.contains(active) && active.classList.contains('pc-link') ? active.closest('.pc-work')?.dataset.id : null;
