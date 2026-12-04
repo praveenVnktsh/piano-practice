@@ -30,7 +30,7 @@ export const tests = [
       const page = await open(VIEWPORTS.desktop);
       await page.send('Page.addScriptToEvaluateOnNewDocument', {source: FAKE_MIDI});
       const song = catalog.songs.find(s => s.id === 'ode-to-joy') || catalog.songs[0];
-      await page.goto(base + '#/today');
+      await page.goto(base + '#/pieces');
       await page.eval(`localStorage.setItem('piano-practice:settings', JSON.stringify({view: 'sheet'})); 1`);
       await page.goto(base + '#/play/' + encodeURIComponent(song.id));
       await waitForSong(page);

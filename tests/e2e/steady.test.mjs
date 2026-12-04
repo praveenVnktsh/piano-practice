@@ -8,7 +8,7 @@ export const tests = [
     async run({base, page: open, assert, catalog, sleep}) {
       const page = await open(VIEWPORTS.portrait);
       const song = catalog.songs.find(s => s.id === 'fur-elise') || catalog.songs[0];
-      await page.goto(base + '#/today');
+      await page.goto(base + '#/pieces');
       await page.eval(`localStorage.setItem('piano-practice:settings', JSON.stringify({view: 'sheet'})); 1`);
       await page.goto(base + '#/play/' + encodeURIComponent(song.id));
       await waitForSong(page);

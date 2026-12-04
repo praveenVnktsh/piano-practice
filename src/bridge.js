@@ -1,5 +1,5 @@
 // MIDI Bridge page (bridge.html, dev server only): the stand-alone relay, for a computer that
-// only relays (the app on the Mac's Today relays by itself too). The work is done by
+// only relays (the app on the Mac relays by itself too). The work is done by
 // src/relay/bridge-core.js; this page draws its state:
 //   • reconnects by itself: Vite reloads this page when the dev server comes back, and the page
 //     reconnects the piano without a click once MIDI permission has been granted;

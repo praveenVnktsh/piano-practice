@@ -7,7 +7,7 @@
 //   mergeBackup(backup) → {events, journal, goals, imports}   adds its practice to this one, nothing twice
 //
 // A backup is one JSON file: the dev server's part (backup/plugin.js: .data progress + journal + collections,
-// .teacher thread and student profile, imported scores) plus this browser's part
+// recordings, imported scores; an old backup's .teacher section is ignored) plus this browser's part
 // (localStorage settings and per-song state, scores imported while offline in IndexedDB).
 // In a production build (no dev server) only the browser part is present.
 //
@@ -110,7 +110,6 @@ export function summarize(backup) {
   const server = isObj(backup.server) ? backup.server : null;
   let progress = server?.data?.['progress.json'];
   if (!isObj(progress)) { try { progress = JSON.parse(ls[PROGRESS_LOCAL] || 'null'); } catch { progress = null; } }
-  const lines = t => (typeof t === 'string' ? t.split('\n').filter(l => l.trim()).length : 0);
   // Working on (stored as `favourites`) and collections: the Mac's .data/collections.json, else this browser's copy.
   let coll = server?.data?.['collections.json'];
   if (!isObj(coll)) { try { coll = JSON.parse(ls[COLLECTIONS_LOCAL] || 'null'); } catch { coll = null; } }
@@ -118,8 +117,6 @@ export function summarize(backup) {
     exportedAt: typeof backup.exportedAt === 'string' ? backup.exportedAt : null,
     events: Array.isArray(progress?.events) ? progress.events.length : 0,
     journal: Array.isArray(progress?.journal) ? progress.journal.length : 0,
-    teacherMessages: lines(server?.teacher?.['messages.jsonl']) + lines(server?.teacher?.['replies.jsonl']),
-    teacherProfile: typeof server?.teacher?.['student.md'] === 'string',
     imports: (Array.isArray(server?.imports?.index) ? server.imports.index.length : 0) + imports.length,
     settings: Object.keys(ls).length,
     collections: Array.isArray(coll?.collections) ? coll.collections.length : 0,
@@ -199,7 +196,7 @@ export function mountBackupControls(container) {
     <div class="bk-row">
       <div class="bk-text">
         ${mac ? `<p class="bk-title">Export my data</p>
-        <p class="bk-help">One file with your progress, journal, teacher letters, imported scores and settings.</p>`
+        <p class="bk-help">One file with your progress, journal, recordings, imported scores and settings.</p>`
     : `<p class="bk-title">Take this progress to your Mac</p>
         <p class="bk-help">Downloads one file. On the Mac, choose it under Import backup: your practice is added there, nothing twice.</p>`}
       </div>
@@ -239,8 +236,8 @@ export function mountBackupControls(container) {
     try {
       const {backup, summary: s} = await readBackupFile(file);
       pending = backup;
-      const parts = [plural(s.events, 'practice record'), plural(s.journal, 'journal entry', 'journal entries'),
-        plural(s.teacherMessages, 'teacher message'), plural(s.imports, 'imported score'), ...(s.collections ? [plural(s.collections, 'collection')] : []), plural(s.settings, 'setting')];
+      const parts = [plural(s.events, 'practice record'), plural(s.journal, 'journal entry', 'journal entries'), plural(s.imports, 'imported score'),
+        ...(s.collections ? [plural(s.collections, 'collection')] : []), plural(s.settings, 'setting')];
       // A whole-Mac backup is restored; a browser's file (the public site) is added to this progress.
       const first = s.hasServer ? 'restore' : 'merge';
       const btn = act => act === 'merge'
@@ -250,7 +247,7 @@ export function mountBackupControls(container) {
         <p class="bk-title">The backup from ${fmtDate(s.exportedAt)}</p>
         <p class="bk-help">It contains ${parts.join(', ')}.</p>
         <p class="bk-help"><b>Add</b> keeps everything here and adds the practice, journal entries, goals and imported scores you don’t have yet, nothing twice.
-          <b>Replace</b> swaps your current progress, journal${s.teacherMessages || s.teacherProfile ? ', teacher letters' : ''}${s.collections ? ', collections' : ''} and settings for the backup’s${s.hasServer && mac ? '; a copy of the current data is kept on the Mac in .data/backups' : ''}.</p>
+          <b>Replace</b> swaps your current progress, journal${s.collections ? ', collections' : ''} and settings for the backup’s${s.hasServer && mac ? '; a copy of the current data is kept on the Mac in .data/backups' : ''}.</p>
         <div class="bk-actions">${btn(first)}${btn(first === 'merge' ? 'restore' : 'merge')}<button type="button" class="bk-btn" data-act="cancel">Cancel</button></div>`;
       confirmBox.hidden = false;
       confirmBox.querySelector(`[data-act=${first}]`).focus();

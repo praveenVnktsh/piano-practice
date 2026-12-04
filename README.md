@@ -3,22 +3,18 @@
 A private piano studio in the browser: a calm practice room that runs on your Mac and on the
 iPad on the music stand. It shows the score (or falling notes), plays it on a sampled grand
 piano, listens to your MIDI piano, waits for the right notes, times your rhythm, remembers how
-every bar went and lays out what to practise each day. A teacher companion reads your playing
-and answers in letters.
+every bar went. You choose a piece from one list, easiest first, and learn it on the score.
 
 No account, no server in the cloud, no tracking. Everything stays on your Mac and iPad.
 
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/today-dark.png">
-    <img src="docs/screenshots/today.png" width="880" alt="Today: the date, a daily goal ring, the streak and three movements for the day: a warm-up scale, the piece being learnt step by step, and a reading drill">
-  </picture>
+  <img src="docs/screenshots/pieces.png" width="880" alt="Pieces: Working on at the top, then every piece from the easiest up, each with its grade, a play button and a Working on toggle">
 </p>
 <p align="center">
   <img src="docs/screenshots/player.png" width="436" alt="The player on Für Elise: the score scrolls under a brass playhead above an on-screen keyboard">
   <img src="docs/screenshots/falling-notes-dark.png" width="436" alt="Falling notes in the dark Concert hall theme">
 </p>
-<p align="center"><sub><i>Today, in the Paper theme (or Concert hall, if your system is dark) · a piece in notation · the same piece as falling notes.<br>Screenshots use made-up demo practice on bundled public-domain pieces; <a href="#screenshots">more below</a>.</i></sub></p>
+<p align="center"><sub><i>Pieces, in the Paper theme · a piece in notation · the same piece as falling notes.<br>Screenshots use made-up demo practice on bundled public-domain pieces; <a href="#screenshots">more below</a>.</i></sub></p>
 
 The first part of this file is the **guide for the student**; the [developer section](#for-developers)
 follows. Inside the app, press **?** at any time for help and keyboard shortcuts.
@@ -41,9 +37,8 @@ npm run dev      # then open http://localhost:5173
 2. Open any piece, then **⋯ → Connect piano** and allow MIDI. The ⋯ menu shows the piano's name
    once it is connected; with several inputs, pick one or keep "All inputs". Once allowed, the
    piano reconnects by itself whenever you open the app.
-3. The first time you open the app a short introduction shows you around and asks for your level
-   and a daily goal. Skip it if you like; **Progress → Settings → Show the introduction again**
-   brings it back.
+3. The first time you open the app a short introduction shows you around and asks for your level.
+   Skip it if you like; **Settings → The introduction → Show again** brings it back.
 
 Keep the terminal running while you practise: the dev server is what keeps your progress, journal,
 recordings and imported scores on the Mac (see [Your data](#your-data-and-backup)).
@@ -54,7 +49,7 @@ The piano's USB cable goes to the Mac; the iPad shows the app. iPad Safari has n
 the Mac relays your keyboard over Wi-Fi (the "bridge").
 
 1. On the Mac: `npm run dev:ipad` (the dev server, reachable on your local network).
-2. On the Mac, in Chrome: open `http://localhost:5173/`. At the foot of **Today**, the
+2. On the Mac, in Chrome: open `http://localhost:5173/`. At the foot of **Pieces**, the
    **Piano & iPad** card: press **Connect piano** and allow MIDI. It then reads *Relaying FP-30 ·
    42 notes*, lists every connected iPad with its delay (round trip; a sage dot under 30 ms feels
    instant, brass is fine, oxblood means the Wi-Fi is struggling), and shows the address for the
@@ -95,12 +90,12 @@ during the note-reading drill.
 `npm run publish:site` publishes the built app (only the build: no source, no private songs) to
 GitHub Pages at `https://<you>.github.io/piano-practice-site/`. It works on any device, offline after the
 first visit, with on-screen keys, the microphone, or a USB piano in desktop Chrome. Progress is kept
-in that browser. The teacher, the iPad relay and your Mac's imports need the Mac's dev server, so
-the public site leaves them out (one quiet line in Progress says where they live) and never asks
-for them. In iPad Safari, Today suggests **Add to Home Screen** once.
+in that browser. The iPad relay and your Mac's imports need the Mac's dev server, so the public
+site leaves them out (one quiet line in Settings says where your data lives) and never asks for
+them. In iPad Safari, Pieces suggests **Add to Home Screen** once.
 
-**Bringing practice home.** On the public site, **Progress → Backup → Take this progress to your
-Mac** downloads one file. On the Mac, **Progress → Backup → Import backup** and choose it, then
+**Bringing practice home.** On the public site, **Settings → Your data → Take this progress to your
+Mac** downloads one file. On the Mac, **Settings → Your data → Import backup** and choose it, then
 **Add to this progress**: its practice, journal entries and goals join the Mac's store
 (`.data/progress.json`), each one once, however often you import the same file. (**Replace
 everything** is still there for restoring a whole-Mac backup.) An https page can't reach the Mac's
@@ -127,52 +122,36 @@ follows one note at a time (melodies and single notes, not chords) on any acoust
 
 ---
 
-## The four places
+## Pieces and Settings
 
-There are only four places. Everything else (the player, the teacher, the settings) opens from
-them and leads back with **←**.
+The menu has two entries: **Pieces** and **Settings**. Everything else, the score and the player,
+opens from Pieces and leads back with **←**.
 
-| Place | What it is for |
+| | What it is for |
 | --- | --- |
-| **Today** | Your home. Each day: a warm-up (the next technique step of your path), your current piece, and a short reading drill, plus your daily goal ring, your streak, pieces due for review, homework from your teacher and their latest note. Most days you never need to leave it. |
-| **Pieces** | The repertoire: bundled public-domain pieces with a grade, grouped by composer like a concert programme, your own songs and imported scores, each with its status (learning, secure, polished, maintained). **Browse Mutopia** searches the whole Mutopia piano archive and converts a piece on the spot (marked *unverified*). **Import a score** takes MusicXML (`.musicxml`, `.xml`, `.mxl`), MEI or a MIDI file (`.mid`), which is quantised into a two-staff score (marked *unverified*; a loosely timed file opens in falling notes). |
-| **Exercises** | Technique (scales, arpeggios, five-finger positions, chromatic scales and cadences in every key, with fingering), note reading, sight-reading, rhythm, theory lessons and ear training. |
-| **Progress** | Your practice diary: today against your goal, streak, the week, bars mastered, your path through the grades (Beginner to Grade 5), goals with dates, the journal, recordings, letters from your teacher, and the settings (daily goal, where your path starts, appearance, backup, help). |
-
-<table>
-  <tr>
-    <td width="33%"><img src="docs/screenshots/pieces.png" alt="Pieces: the repertoire grouped by composer, with grade and status"></td>
-    <td width="33%"><img src="docs/screenshots/exercises.png" alt="Exercises: first lessons, technique, note reading and more"></td>
-    <td width="33%"><img src="docs/screenshots/progress.png" alt="Progress: today against the goal, streak, the week, your path and goals"></td>
-  </tr>
-  <tr>
-    <td align="center"><sub><b>Pieces</b>: grade and status at a glance</sub></td>
-    <td align="center"><sub><b>Exercises</b>: everything that isn't a piece</sub></td>
-    <td align="center"><sub><b>Progress</b>: goal, streak, path, goals, journal</sub></td>
-  </tr>
-</table>
+| **Pieces** | Your home. **Working on**, at the top, is your folder of the pieces you are practising now, in your own order (drag the grip, or ↑ ↓); tap **＋** beside any piece, or ⋯ → *Working on* in the player, to add one. Then **every piece in one list, easiest first**: by grade (Beginner to Grade 8), then by length. Each row shows the grade and how far along you are (learning, secure, polished, maintained). Tap a row to open the piece; **▶** opens the whole piece in the player straight away. Your own imports come last, under **Your songs**, each with *Remove*. **Import a score** takes MusicXML (`.musicxml`, `.xml`, `.mxl`), MEI or a MIDI file (`.mid`), which is quantised into a two-staff score (marked *unverified*; a loosely timed file opens in falling notes). A search box narrows the list by title or composer. |
+| **Settings** | The view, note names, fingering, key names, practice and sound, latency and the control key; **This device** (diagnostics, and on the Mac the piano relay and the iPad's address); **Help**; and **Your data** (backup). It opens from the menu, or from ⋯ in the player. |
 
 <p align="center">
-  <img src="docs/screenshots/phone-today.png" width="240" alt="Today on a phone, with the four places in a tab bar">
+  <img src="docs/screenshots/phone-pieces.png" width="240" alt="Pieces on a phone, with Pieces and Settings in a tab bar">
 </p>
-<p align="center"><sub><i>On a phone the four places move to a tab bar at the bottom.</i></sub></p>
+<p align="center"><sub><i>On a phone (and an iPad held upright) the menu moves to a tab bar at the bottom.</i></sub></p>
 
-The **teacher** is a companion, not a place: the quiet *Teacher* button opens a panel of letters
-in the margin from anywhere (it needs the dev server; see [The teacher](#the-teacher)).
+A **piece page** with an optional, Claude-planned **course** for each piece (the skills the piece
+needs, sight-reading in its style, then the piece itself) is on its way: see Phase 20 in
+[docs/ROADMAP.md](docs/ROADMAP.md). Until then a row opens the piece straight in the player.
 
-## A daily routine
+### A practice session
 
-1. Open **Today** and follow its three movements in order: *Begin the warm-up*, then your
-   piece, then *Start reading*. The next one is always marked in brass.
-2. In the piece, **Listen** to the section once, then **Practise** it: a few bars, hands
-   separately, in *Wait*; then hands together; then *Play along* slowly; only then faster.
+1. Open **Pieces**, pick a piece near the top of the list (or the first one in Working on) and
+   open it.
+2. **Listen** to a section once, then **Practise** it: a few bars, hands separately, in *Wait*;
+   then hands together; then *Play along* slowly; only then faster. Not sure where to start?
+   **Learn it step by step** on the first-look card sets up one step at a time.
 3. When a pass is clean, the results card says so. Loop until it is, then move to the next
    section (*Next section* on the card).
-4. A short line in the journal ("How did it go?" appears after a few minutes of practice) helps
-   you, and your teacher, see the week.
 
-Fifteen minutes every day does more than an hour once a week; set your daily goal in
-**Progress → Settings**.
+Fifteen minutes every day does more than an hour once a week.
 
 ## Practising a piece
 
@@ -243,94 +222,31 @@ quiet heat strip above the score shows how each bar is going over the days.
 | Player | **Space** play/pause · **P** practise · **L** loop · **H** hands · **K** metronome · **M** sound · **N** note names · **R** record · **←/→** note · **Shift+←/→** bar · **+/−** zoom |
 | Pages view | **→**, **↓**, **Page Down** next page · **←**, **↑**, **Page Up** previous page |
 | Bar boxes | **↑/↓** one bar later/earlier · **Enter** apply · **Esc** cancel |
-| Note reading | **H** show the name · **O** any octave counts · **Enter** next round |
-| Rhythm | **Space** tap · **Enter** start / next round |
-| Theory, ear | **1–9** choose an answer |
 | Pieces | **↓** from the search into the list · **↑/↓** move · **Esc** clear the search |
-| Teacher | **Enter** send · **Shift+Enter** new line · **Esc** close |
 
-## Exercises
-
-- **Technique**: build any scale, arpeggio, five-finger position, chromatic scale or cadence
-  (I–IV–V–I) in any key, hands separately or together, with fingering. With a real piano you get
-  an evenness graph (timing and loudness of every note).
-- **Note reading**: ten levels from landmark notes to ledger lines and key signatures; it gives
-  you more of the notes you miss.
-- **Sight-reading**: a fresh short piece at your level each time, played in Play along.
-- **Rhythm**: read and tap rhythms, from crotchets to syncopation and triplets.
-- **Theory**: short lessons with checks: note values, time and key signatures, intervals,
-  triads and inversions, cadences, and a circle-of-fifths explorer.
-- **Ear training**: intervals, chord qualities, cadences and melodic dictation.
-
-<table>
-  <tr>
-    <td width="50%"><img src="docs/screenshots/technique-scale.png" alt="D major scale, hands together, two octaves, with fingering above and below the staves"></td>
-    <td width="50%"><img src="docs/screenshots/reading.png" alt="Note reading: a note on the grand staff and a keyboard to answer on"></td>
-  </tr>
-  <tr>
-    <td align="center"><sub><b>Technique</b>: any scale in any key, with fingering</sub></td>
-    <td align="center"><sub><b>Note reading</b>: find the note on the keys</sub></td>
-  </tr>
-  <tr>
-    <td><img src="docs/screenshots/lessons.png" alt="First lessons: finding your way around the black-key groups"></td>
-    <td><img src="docs/screenshots/theory.png" alt="Theory lesson on intervals, with the score and a Hear it button"></td>
-  </tr>
-  <tr>
-    <td align="center"><sub><b>First lessons</b>: keyboard geography for beginners</sub></td>
-    <td align="center"><sub><b>Theory</b>: short lessons with checks</sub></td>
-  </tr>
-</table>
-
-## Recordings and mock exams
+## Recordings
 
 Press **Rec** (**R**) in the player to record a take from your piano. **⋯ → Recordings…** lists
 your takes per piece: play one back on the sampled piano with the score following, compare it with
-the score (timing per beat, wrong and missed notes, dynamics), print the report, export MIDI, or
-**Send to teacher**. A **mock exam** strings two or three pieces, a scale and a short
-sight-reading piece together and gives you a results sheet.
+the score (timing per beat, wrong and missed notes, dynamics), print the report or export MIDI.
 
 <p align="center">
   <img src="docs/screenshots/recording-review.png" width="720" alt="A recorded take of Für Elise compared with the score: notes, tempo, timing, a beat-by-beat tempo graph and phrasing">
 </p>
 <p align="center"><sub><i>A take compared with the score: notes, tempo, timing beat by beat, phrasing.</i></sub></p>
 
-## Progress
-
-**Progress** is the diary: today against your daily goal, the streak, the last 14 days and 12
-weeks, every piece with its status and best accuracy, the keys your technique has covered, note
-reading over time, your path through the grades, goals with dates and the journal.
-
-<p align="center">
-  <img src="docs/screenshots/progress-charts.png" width="720" alt="Progress: the last 14 days as bars against the goal, a 12-week grid, recordings, songs with best accuracy, technique keys on the circle of fifths and note-reading trends">
-</p>
-
-## The teacher
-
-The Teacher panel is answered by a Claude Code session on your Mac using the brief in
-`teacher/prompt.md` and the command-line tool `teacher/cli.js`. Messages you write land in
-`.teacher/`; replies appear in the panel at once. The teacher can see what you share (the piece,
-section, your last results), suggests concrete next steps as buttons (open a section at a tempo,
-loop the weak bars…), sets homework that appears on Today, writes a weekly letter shown on
-Progress and can review a recording bar by bar. The panel only appears with the dev server; a
-static build has no teacher.
-
-<p align="center">
-  <img src="docs/screenshots/teacher.png" width="720" alt="The Teacher panel beside the score, with a letter suggesting slow practice and a three-item practice plan">
-</p>
-<p align="center"><sub><i>Letters in the margin (a generic sample conversation): advice, and a plan to tick off.</i></sub></p>
-
 ## Your data and backup
 
-- **With the dev server** (the normal way): progress and journal in `.data/progress.json`,
-  recordings in `.data/recordings/`, the teacher's letters and your profile in `.teacher/`,
-  imported scores in `public/songs/local/imports/`. Every device using the server (the iPad too)
+- **With the dev server** (the normal way): progress in `.data/progress.json`, Working on in
+  `.data/collections.json`, recordings in `.data/recordings/`, imported scores in
+  `public/songs/local/imports/`. Every device using the server (the iPad too)
   shares them. All of these folders are git-ignored.
 - **In a static build** (no dev server) everything stays in that browser's storage (local
   storage and IndexedDB); clearing the site's data clears it.
 - **Per-browser settings**: each piece's section and tempo, the view, theme and sound settings.
 
-**Backup**: **Progress → Settings → Export my data** downloads one JSON file with your progress,
-journal, teacher letters and profile, imported scores, recordings and settings. **Import backup**
+**Backup**: **Settings → Your data → Export my data** downloads one JSON file with your progress,
+journal, imported scores, recordings and settings. **Import backup**
 shows what a file contains and asks before replacing anything; the previous state is kept in
 `.data/backups/`.
 
@@ -348,14 +264,14 @@ shows what a file contains and asks before replacing anything; the previous stat
 - Was the dev server started with `npm run dev:ipad` (not `npm run dev`)? Only that one is
   reachable from the network.
 - Keep the app open in Chrome on the Mac (or `bridge.html`), with the piano connected in
-  **Today → Piano & iPad**. The player's ⋯ menu on the iPad shows the relay's state:
+  **Pieces → Piano & iPad**. The player's ⋯ menu on the iPad shows the relay's state:
   *connected*, *no keyboard connected on the Mac*, *connect the piano on the Mac*, *no signal
   from the Mac* or *reconnecting…*.
 - Mac and iPad must be on the same Wi-Fi. If the address changed (a new network), open the one
   the Piano & iPad card shows now.
 - A long delay: check the delay the card lists for the iPad, and calibrate (below).
 
-**Something else is wrong.** In a piece, **⋯ → Settings…** holds the view, note names,
+**Something else is wrong.** **Settings** (in the menu, or ⋯ → *Settings…* in a piece) holds the view, note names,
 fingering, sound and input latency; **Diagnostics** in it lists the app version, MIDI inputs,
 the Mac relay, audio, loaded samples and storage, with **Copy report** to paste into a bug report.
 
@@ -384,17 +300,14 @@ offline cache fetches the new version in the background; reload once more if it 
 
 | | | |
 | --- | --- | --- |
-| [<img src="docs/screenshots/today.png" width="260" alt="Today">](docs/screenshots/today.png)<br><sub>Today</sub> | [<img src="docs/screenshots/pieces.png" width="260" alt="Pieces">](docs/screenshots/pieces.png)<br><sub>Pieces</sub> | [<img src="docs/screenshots/player.png" width="260" alt="Player, notation">](docs/screenshots/player.png)<br><sub>Player, notation</sub> |
+| [<img src="docs/screenshots/pieces.png" width="260" alt="Pieces">](docs/screenshots/pieces.png)<br><sub>Pieces</sub> | [<img src="docs/screenshots/player.png" width="260" alt="Player, notation">](docs/screenshots/player.png)<br><sub>Player, notation</sub> | [<img src="docs/screenshots/recording-review.png" width="260" alt="Recording review">](docs/screenshots/recording-review.png)<br><sub>Recording review</sub> |
 | [<img src="docs/screenshots/player-dark.png" width="260" alt="Player, Concert hall">](docs/screenshots/player-dark.png)<br><sub>Player, Concert hall</sub> | [<img src="docs/screenshots/falling-notes.png" width="260" alt="Falling notes">](docs/screenshots/falling-notes.png)<br><sub>Falling notes</sub> | [<img src="docs/screenshots/first-look.png" width="260" alt="First look">](docs/screenshots/first-look.png)<br><sub>First look</sub> |
 | [<img src="docs/screenshots/learn-step.png" width="260" alt="Learn step by step">](docs/screenshots/learn-step.png)<br><sub>Learn step by step</sub> | [<img src="docs/screenshots/results.png" width="260" alt="Results: phrasing">](docs/screenshots/results.png)<br><sub>Results: phrasing</sub> | [<img src="docs/screenshots/results-evenness.png" width="260" alt="Results: evenness">](docs/screenshots/results-evenness.png)<br><sub>Results: evenness</sub> |
-| [<img src="docs/screenshots/exercises.png" width="260" alt="Exercises">](docs/screenshots/exercises.png)<br><sub>Exercises</sub> | [<img src="docs/screenshots/technique-scale.png" width="260" alt="Technique">](docs/screenshots/technique-scale.png)<br><sub>Technique</sub> | [<img src="docs/screenshots/reading.png" width="260" alt="Note reading">](docs/screenshots/reading.png)<br><sub>Note reading</sub> |
-| [<img src="docs/screenshots/lessons.png" width="260" alt="First lessons">](docs/screenshots/lessons.png)<br><sub>First lessons</sub> | [<img src="docs/screenshots/theory.png" width="260" alt="Theory">](docs/screenshots/theory.png)<br><sub>Theory</sub> | [<img src="docs/screenshots/ear.png" width="260" alt="Ear training">](docs/screenshots/ear.png)<br><sub>Ear training</sub> |
-| [<img src="docs/screenshots/progress.png" width="260" alt="Progress">](docs/screenshots/progress.png)<br><sub>Progress</sub> | [<img src="docs/screenshots/progress-charts.png" width="260" alt="Progress: the weeks">](docs/screenshots/progress-charts.png)<br><sub>Progress: the weeks</sub> | [<img src="docs/screenshots/recording-review.png" width="260" alt="Recording review">](docs/screenshots/recording-review.png)<br><sub>Recording review</sub> |
-| [<img src="docs/screenshots/teacher.png" width="260" alt="Teacher (sample)">](docs/screenshots/teacher.png)<br><sub>Teacher (sample)</sub> | [<img src="docs/screenshots/settings.png" width="260" alt="Settings">](docs/screenshots/settings.png)<br><sub>Settings</sub> | [<img src="docs/screenshots/diagnostics.png" width="260" alt="Diagnostics">](docs/screenshots/diagnostics.png)<br><sub>Diagnostics</sub> |
-| [<img src="docs/screenshots/today-dark.png" width="260" alt="Today, Concert hall">](docs/screenshots/today-dark.png)<br><sub>Today, Concert hall</sub> | [<img src="docs/screenshots/ipad-landscape.png" width="260" alt="iPad, landscape">](docs/screenshots/ipad-landscape.png)<br><sub>iPad, landscape</sub> | [<img src="docs/screenshots/ipad-portrait.png" width="150" alt="iPad, portrait">](docs/screenshots/ipad-portrait.png) [<img src="docs/screenshots/phone-today.png" width="90" alt="Phone">](docs/screenshots/phone-today.png)<br><sub>iPad portrait · phone</sub> |
+| [<img src="docs/screenshots/settings.png" width="260" alt="Settings">](docs/screenshots/settings.png)<br><sub>Settings</sub> | [<img src="docs/screenshots/diagnostics.png" width="260" alt="Diagnostics">](docs/screenshots/diagnostics.png)<br><sub>Diagnostics</sub> | [<img src="docs/screenshots/phone-pieces.png" width="120" alt="Phone">](docs/screenshots/phone-pieces.png)<br><sub>Phone</sub> |
+| [<img src="docs/screenshots/ipad-landscape.png" width="260" alt="iPad, landscape">](docs/screenshots/ipad-landscape.png)<br><sub>iPad, landscape</sub> | [<img src="docs/screenshots/ipad-portrait.png" width="150" alt="iPad, portrait">](docs/screenshots/ipad-portrait.png)<br><sub>iPad, portrait</sub> | |
 
 All of these are regenerated by `npm run screenshots` (see [Scripts](#scripts)) from a production
-build with made-up demo practice; none show real progress, private songs or real teacher messages.
+build with made-up demo practice; none show real progress or private songs.
 
 ---
 
@@ -402,7 +315,7 @@ build with made-up demo practice; none show real progress, private songs or real
 
 A static web app (Vite, plain ES modules, no framework). Scores are rendered and timed by
 [Verovio](https://www.verovio.org) (WebAssembly). The dev server adds small local stores
-(progress, imports, recordings, teacher, backup) as Vite plugins; a production build runs
+(progress, imports, recordings, Working on, backup) as Vite plugins; a production build runs
 without them and keeps everything in the browser.
 
 ### Scripts
@@ -426,22 +339,22 @@ Requires Node.js 20 or newer (CI uses Node 22).
 ### Architecture
 
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) describes the modules and their contracts
-(catalog entries, `loadSong`, `createPlayer`, routes, events, the progress store, teacher hooks,
+(catalog entries, `loadSong`, `createPlayer`, routes, events, the progress store, the player's hooks,
 recordings). [`docs/DESIGN.md`](docs/DESIGN.md) is the visual language ("The Practice Room") and
-the four-places rule; [`docs/ROADMAP.md`](docs/ROADMAP.md) tracks the phases.
+the menu (Pieces · Settings); [`docs/ROADMAP.md`](docs/ROADMAP.md) tracks the phases.
 
 ```
 index.html                 app shell markup (player, dialogs); the shell adds the navigation
-src/main.js                boot: shell, player, router; the teacher is mounted lazily
-src/app/                   shell: router, navigation, Pieces, catalog, imports, theme
-src/today/ progress/       Today, Progress (store, mastery, journal, goals)
-src/exercises/ trainer/ sightread/ rhythm/ theory/ ear/   the exercises
+src/main.js                boot: shell, player, router
+src/app/                   shell: router, navigation (Pieces · Settings), Pieces, catalog, imports, theme
+src/progress/              the progress store (events, mastery, journal, goals)
+src/exercises/ sightread/  exercise and sight-reading generators (for the coming course)
+src/collections/           Working on (the student's folder)
 src/curriculum/            the graded path (Beginner – Grade 5)
 src/player.js              the player: listen / practise / MIDI / settings
 src/song.js score-core.mjs practice-core.mjs   score loading and pure practice logic
 src/highway.js piano.js audio/                 falling notes; the sampled instruments
-src/record/                recordings, reports, mock exams
-src/teacher/               the Teacher panel (teacher/ holds the CLI and dev-server plugin)
+src/record/                recordings and their reports
 src/help/ onboarding/      the "?" help overlay and the first-launch introduction
 src/pwa/                   home-screen app, wake lock, offline cache, backup
 src/styles/                tokens.css (the only place colours/fonts live), app.css, shell.css

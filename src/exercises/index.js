@@ -81,7 +81,7 @@ export function warmupKeyIndex(date = new Date()) {
   return ((day % 12) + 12) % 12;
 }
 
-/** Today's warm-up: the key of the day through the circle of fifths. */
+/** A daily warm-up: the key of the day through the circle of fifths. */
 export function dailyWarmup(date = new Date()) {
   const key = MAJOR_KEYS[warmupKeyIndex(date)];
   const minor = keyId(relativeMinor(parseKey(key)));

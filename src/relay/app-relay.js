@@ -1,6 +1,6 @@
 // The app's own MIDI relay on the Mac: one bridge for the whole app, started by the shell
-// (src/app/index.js), so it keeps relaying while the student moves between Today, the player and
-// the exercises. Today's "Piano & iPad" card and Settings → This device show it and hold its
+// (src/app/index.js), so it keeps relaying while the student moves between Pieces and the player.
+// The "Piano & iPad" card at the foot of Pieces and Settings → This device show it and hold its
 // "Connect piano" button. It only runs where the iPad link shows: the Mac itself (localhost) with
 // the dev server behind it; anywhere else startAppRelay() returns null.
 //

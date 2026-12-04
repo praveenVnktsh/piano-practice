@@ -13,7 +13,6 @@ import {MIDI_GRANTED_EVENT} from './relay/bridge-core.js';
 import {mountPianoHint} from './relay/piano-hint.js';
 import {setTheme as setAppTheme, getTheme, THEME_EVENT} from './app/theme.js';
 import {attachRecording} from './record/player-ui.js';
-import {attachBarNotes} from './teacher/bar-notes.js'; // the teacher's bar comments (Phase 14)
 import {playHref} from './app/router.js';
 import {
   BarTally, normaliseBarStats, mergeBarStats, heatLevel, weakPassage, startChain, chainStep, detectPhrases, phraseAt, nextPhrase,
@@ -95,7 +94,8 @@ function migrateSettings() {
 //   const player = createPlayer(document.getElementById('player'));
 //   player.load(entry, loadSong(source));
 export function createPlayer(root) {
-  const q = s => root.querySelector(s);
+  // The settings sheet (#settings) sits outside the player so it opens from Pieces too: ids fall back to the document.
+  const q = s => root.querySelector(s) || (/^#[\w-]+$/.test(s) ? document.getElementById(s.slice(1)) : null);
   migrateSettings();
   const piano = createPiano(() => setStatus('Audio unavailable · tap Listen to try again'));
   const tone = piano.tone;
@@ -259,7 +259,6 @@ export function createPlayer(root) {
   const sheetGlide = follower(.24, {epsilon: .5});
   let lastFrame = 0;
   let measureBoxes = [], pages = [], page = -1, manualPage = null, autoPage = -1;
-  let barNotes = null; // the teacher's bar comments, drawn over the score (attachBarNotes below)
   function mountSheet() {
     // The playhead stays the track's last child (scrollSheet / showPage move it).
     sheetHost.innerHTML = `<div class="sheet-track"><div class="trouble" aria-hidden="true"></div><div class="harmony" aria-hidden="true"></div>${song.fullSvg()}<div class="playhead"></div></div>` +
@@ -312,7 +311,6 @@ export function createPlayer(root) {
     sheetTrack = sheetSvg = null; sheetEls = new Map(); measureEls = new Map();
     anchors = []; anchorMap = monotoneMap([]); sheetX = sheetGlide.jump(0); lit = new Set();
     measureBoxes = []; pages = []; page = -1; manualPage = null; autoPage = -1; clefW = 0;
-    barNotes?.layout(null, []);
   }
   // The system's height: up to 300 px, or the whole card on a tablet standing upright (portrait),
   // so the music fills the paper instead of sitting small in it; less the strip the Harmony
@@ -359,7 +357,6 @@ export function createPlayer(root) {
     page = -1; manualPage = null; autoPage = -1;
     drawTrouble();
     drawHarmony();
-    barNotes?.layout(sheetTrack, measureBoxes);
   }
   const PAGE_PAD = 14;
   // Pages after the first begin with the system's clefs and key signature, as a printed page
@@ -1619,8 +1616,8 @@ export function createPlayer(root) {
   }
   q('#perform-run').onclick = startPerformance;
 
-  // ───────── Working on and collections (⋯ menu) ─────────
-  // Generated pieces (exercises, sight-reading) aren't kept in Working on or collections.
+  // ───────── Working on (⋯ menu) ─────────
+  // Generated pieces (exercises, sight-reading) aren't kept in Working on.
   const collectable = () => !!current && canWorkOn(String(current.id));
   function showWorkingOn() {
     const group = q('#collect-group');
@@ -1635,13 +1632,6 @@ export function createPlayer(root) {
     const on = !isWorkingOn(collections(), current.id);
     updateCollections(d => setWorkingOn(d, current.id, on));
     flash(on ? 'Added to Working on.' : 'Taken out of Working on.');
-  };
-  q('#collect-btn').onclick = () => {
-    if (!collectable()) return;
-    const entry = current, anchor = q('#more-btn');
-    closePopovers();
-    import('./collections/picker.js').then(m => m.openCollectionPicker({anchor, pieceId: entry.id, title: entry.title}))
-      .catch(e => console.warn('Collections unavailable:', e));
   };
   window.addEventListener(COLLECTIONS_EVENT, showWorkingOn);
 
@@ -1889,11 +1879,6 @@ export function createPlayer(root) {
       if (matched.has(e.id)) return 'matched';
       return '';
     },
-  });
-
-  barNotes = attachBarNotes({
-    root, highway, song: () => song, range: () => range, entry: () => current,
-    label: i => song.measures[i].label, setSection: (a, b) => window.pianoPlayer.setSection(a, b),
   });
 
   // ───────── Scrubbing ─────────
@@ -2405,8 +2390,8 @@ export function createPlayer(root) {
   const clampTempo = v => Math.max(+q('#um-tempo').min || 20, Math.min(+q('#um-tempo').max || 160, Math.round(v)));
 
   // Default section: a piece always opens on the whole piece (the student asked for it); a passage
-  // is one tap away (the quick passages under the section bar), and a step-by-step plan or a
-  // teacher's "practise bars X–Y" still sets its own. Generated exercises keep the catalog's section.
+  // is one tap away (the quick passages under the section bar), and a step-by-step plan
+  // still sets its own. Generated exercises keep the catalog's section.
   function defaultSection(entry) {
     const n = song.measures.length;
     const valid = (a, b) => Number.isInteger(a) && Number.isInteger(b) && a >= 0 && a <= b && b < n;
@@ -2459,7 +2444,6 @@ export function createPlayer(root) {
     const [first, last] = defaultSection(entry);
     setRange(first, last);
     refreshTrouble();
-    barNotes?.loaded();
     holdPagesAwake(root.dataset.view === 'pages');
     recording.loaded(entry);
     learn?.loaded(entry, song, phrases);
@@ -2561,7 +2545,7 @@ export function createPlayer(root) {
     if (busy && song) { setStatus(sectionLabel()); setPrompt(promptIdle()); }
   }
 
-  // ───────── Teacher hooks (window.pianoPlayer) ─────────
+  // ───────── Hooks (window.pianoPlayer): the shell, tests and diagnostics ─────────
   // Setters run through the same code paths as the UI and return getState().
   function getState() {
     return {
@@ -2596,6 +2580,8 @@ export function createPlayer(root) {
     listen() { if (song && !playing) { if (practicing) stopAll(); intent = 'listen'; save({intent}); startListen(); } return getState(); },
     practice() { if (song) { intent = 'practice'; save({intent}); startPractice(); } return getState(); },
     stop() { stopPublic(); return getState(); },
+    // Settings from the navigation (src/app/sidebar.js), also while the player is hidden.
+    openSettings() { closePopovers(); showControlKey(); settingsFocus.open(); settingsModal.hidden = false; settingsFocus.focusFirst(); },
   };
 
   return {

@@ -1,29 +1,24 @@
-// App shell: the four places (Today · Pieces · Exercises · Progress), the navigation rail /
-// tab bar, the import dialog and the router, wired to the player (docs/DESIGN.md,
-// "Information architecture").
+// App shell: Pieces · Settings (the navigation rail / tab bar), the import dialog and the
+// router, wired to the player (docs/DESIGN.md, "Information architecture"; the piece-first plan,
+// docs/ROADMAP.md Phase 20).
 import {createPlayer} from '../player.js';
 import {loadSong} from '../song.js';
 import * as catalog from './catalog.js';
 import {listImports, deleteImport, migrateLegacy, migrateToServer, importStore} from './imports.js';
 import {startRouter, navigate, playHref} from './router.js';
-import {createNav, createToast, rememberExercise} from './sidebar.js';
+import {createNav, createToast} from './sidebar.js';
+import {mountSettingsExtras} from './settings-extras.js';
 import {createImportDialog} from './import-dialog.js';
 import {mountPieces} from './pieces.js';
 import {initTheme} from './theme.js';
 import {el, icon} from './dom.js';
 import {startProgressTracking, getProgress, CHANGE_EVENT} from '../progress/store.js';
-import {isExerciseId} from '../exercises/index.js';
 import {installHelp} from '../help/index.js';
 import {aidsFor, isBeginnerPiece, studentIsBeginner} from '../curriculum/aids.js';
 import {startOnboarding} from '../onboarding/index.js';
 import {startAppRelay} from '../relay/app-relay.js';
 
 const {loadCatalogs, songSource} = catalog;
-
-// Views shown in the main area instead of the player (docs/ARCHITECTURE.md, "Views and routes").
-// import.meta.glob = lazy import() that also works while a module doesn't exist yet (→ "coming soon").
-const VIEW_MODULES = import.meta.glob(['../today/view.js', '../exercises/view.js', '../progress/view.js', '../trainer/view.js', '../mutopia/view.js',
-  '../sightread/view.js', '../rhythm/view.js', '../theory/view.js', '../ear/view.js', '../lessons/view.js']);
 
 const LAST_KEY = 'piano-practice.last-song';
 const RETURN_KEY = 'piano-practice.return-to';
@@ -35,8 +30,8 @@ const ssSet = (k, v) => { try { sessionStorage.setItem(k, v); } catch {} };
 
 export async function startApp() {
   initTheme();
-  // On the Mac: relay the piano to the iPad app-wide (Today's "Piano & iPad" card shows it), so
-  // it keeps going in the player and the exercises. Before the player: Settings shows it too.
+  // On the Mac: relay the piano to the iPad app-wide (the "Piano & iPad" card at the foot of
+  // Pieces shows it), so it keeps going in the player. Settings → This device shows it too.
   startAppRelay();
   const $ = id => document.getElementById(id);
   const shell = document.querySelector('.shell');
@@ -50,6 +45,7 @@ export async function startApp() {
   const toast = createToast(shell);
   const nav = createNav(shell);
   installHelp({shell}); // "?" help overlay (before any view mounts: its key guard runs first)
+  mountSettingsExtras($('settings')); // help, the introduction and backup, in Settings
   const back = createBackButton(root);
   // Sight-reading: "Another one" is the results card's primary action (src/player.js).
 
@@ -154,7 +150,6 @@ export async function startApp() {
     if (currentId === entry.id) return;
     currentId = entry.id;
     setLast(entry.id);
-    if (isExerciseId(entry.id)) rememberExercise(entry.id);
     let songPromise;
     try { songPromise = Promise.resolve(loadSong(source || songSource(entry))); }
     catch (e) { songPromise = Promise.reject(e); }
@@ -179,22 +174,8 @@ export async function startApp() {
   }
 
   // ───── the views ─────
-  const go = id => navigate(playHref(id));
   const VIEWS = {
-    today: {title: 'Today', place: 'today', bare: true, file: '../today/view.js', mount: (m, node) => m.mountToday(node, {library, open: go})},
     pieces: {title: 'Pieces', place: 'pieces', eyebrow: 'Repertoire', mount: (m, node, head) => mountPieces(node, {library, head})},
-    exercises: {title: 'Exercises', place: 'exercises', eyebrow: 'Technique · Reading · Ear', file: '../exercises/view.js', mount: (m, node) => m.mountExercises(node, {open: go})},
-    progress: {title: 'Progress', place: 'progress', eyebrow: 'Your practice diary', file: '../progress/view.js', mount: (m, node) => m.mountProgress(node)},
-    technique: {title: 'Technique', place: 'exercises', parent: ['#/exercises', 'Exercises'], file: '../exercises/view.js', mount: (m, node) => m.mountTechnique(node, {open: go})},
-    mutopia: {title: 'Browse Mutopia', place: 'pieces', parent: ['#/pieces', 'Pieces'], file: '../mutopia/view.js', mount: (m, node) => m.mountMutopia(node, {open: go})},
-    'train-reading': {title: 'Note reading', place: 'exercises', parent: ['#/exercises', 'Exercises'], fill: true, file: '../trainer/view.js', mount: (m, node) => m.mountReadingTrainer(node)},
-    'sight-reading': {title: 'Sight-reading', place: 'exercises', parent: ['#/exercises', 'Exercises'], file: '../sightread/view.js', mount: (m, node) => m.mountSightReading(node, {open: go})},
-    rhythm: {title: 'Rhythm', place: 'exercises', parent: ['#/exercises', 'Exercises'], file: '../rhythm/view.js', mount: (m, node) => m.mountRhythmTrainer(node)},
-    theory: {title: 'Theory', place: 'exercises', parent: ['#/exercises', 'Exercises'], file: '../theory/view.js', mount: (m, node) => m.mountTheory(node)},
-    'theory-lesson': {title: 'Theory', place: 'exercises', parent: ['#/exercises/theory', 'Theory'], file: '../theory/view.js', mount: (m, node, head, route) => m.mountTheoryLesson(node, {lesson: route.arg})},
-    lessons: {title: 'First lessons', place: 'exercises', parent: ['#/exercises', 'Exercises'], file: '../lessons/view.js', mount: (m, node) => m.mountLessons(node)},
-    lesson: {title: 'First lessons', place: 'exercises', parent: ['#/exercises/lessons', 'First lessons'], file: '../lessons/view.js', mount: (m, node, head, route) => m.mountLesson(node, {lesson: route.arg})},
-    ear: {title: 'Ear training', place: 'exercises', parent: ['#/exercises', 'Exercises'], file: '../ear/view.js', mount: (m, node) => m.mountEarTrainer(node)},
   };
   const host = createViewHost(root);
 
@@ -202,6 +183,11 @@ export async function startApp() {
   let routeToken = 0, prevHash = null;
   startRouter(async route => {
     const token = ++routeToken;
+    // The old places (#/, #/today, #/exercises, …) are Pieces now: show the address that says so.
+    if (route.name === 'pieces' && location.hash !== '#/pieces') { navigate('#/pieces', {replace: true}); return; }
+    // The piece page (#/piece/<id>) arrives with Stage 2 of the piece-first plan; until then the
+    // piece opens straight in the player.
+    if (route.name === 'piece') { navigate(playHref(route.id), {replace: true}); return; }
     const cameFrom = prevHash;
     prevHash = location.hash || '#/';
     const view = VIEWS[route.name];
@@ -213,7 +199,7 @@ export async function startApp() {
       document.documentElement.dataset.view = route.name;
       nav.setActive(view.place);
       ssSet(RETURN_KEY, JSON.stringify({href: location.hash || '#/', label: view.title}));
-      document.title = route.name === 'today' ? APP_NAME : `${view.title} · ${APP_NAME}`;
+      document.title = `${view.title} · ${APP_NAME}`;
       return host.show(key, view, () => token === routeToken, route);
     }
     // The player, full width, with "← back" to where you came from.
@@ -223,9 +209,7 @@ export async function startApp() {
     nav.setActive(null);
     let ret = null;
     try { ret = JSON.parse(ssGet(RETURN_KEY) || 'null'); } catch {}
-    const fallback = isExerciseId(route.id) ? {href: '#/exercises', label: 'Exercises'}
-      : route.id.startsWith('sr:') ? {href: '#/exercises/sight-reading', label: 'Sight-reading'} : {href: '#/pieces', label: 'Pieces'};
-    back.set(ret?.href ? ret : fallback, !!ret && cameFrom === ret.href);
+    back.set(ret?.href ? ret : {href: '#/pieces', label: 'Pieces'}, !!ret && cameFrom === ret.href);
     host.hide();
     await ready;
     if (token !== routeToken) return;
@@ -237,9 +221,9 @@ export async function startApp() {
     if (token !== routeToken) return;
     if (special) return open(special.entry, special.source);
     const kind = route.id.startsWith('ex:') ? 'ex' : route.id.startsWith('sr:') ? 'sr' : 'piece';
-    toast({ex: 'That exercise couldn’t be built — pick another one from Technique.', sr: 'That sight-reading piece couldn’t be built — try another one.'}[kind]
+    toast({ex: 'That exercise couldn’t be built.', sr: 'That sight-reading piece couldn’t be built.'}[kind]
       || 'That piece isn’t in your library — it may have been deleted or renamed.');
-    navigate({ex: '#/technique', sr: '#/exercises/sight-reading'}[kind] || '#/pieces', {replace: true});
+    navigate('#/pieces', {replace: true});
   });
 }
 
@@ -303,7 +287,7 @@ function createViewHost(player) {
     return el('div', {class: `view-card view-${kind}`},
       el('h2', {text: heading}),
       el('p', {text}),
-      el('a', {href: '#/', class: 'view-card-link', text: 'Back to Today'}));
+      el('a', {href: '#/pieces', class: 'view-card-link', text: 'Back to Pieces'}));
   }
 
   return {
@@ -327,8 +311,8 @@ function createViewHost(player) {
       scroller.scrollTop = 0;
       current = {name, handle: null, node};
       const mine = current;
-      const load = view.file ? VIEW_MODULES[view.file] : () => Promise.resolve(null);
-      if (!load) { node.append(card('soon', `${view.title} is coming soon`, 'This part of the app isn’t ready yet.')); return; }
+      // A view may load its module lazily (view.load → a promise of the module, given to mount).
+      const load = view.load || (() => Promise.resolve(null));
       const slow = setTimeout(() => { if (current === mine && !node.childNodes.length) node.append(card('loading', 'Loading…', '')); }, 150);
       try {
         const mod = await load();

@@ -1,5 +1,5 @@
 // The public site (Phase 18): a built copy has none of the Mac's /__ endpoints (src/app/mac.js), so
-// nothing asks for them, the teacher stays away, and Progress → Backup takes the progress to the Mac.
+// nothing asks for them, and Settings → Your data takes the progress to the Mac.
 import {VIEWPORTS, waitForRoute, waitForSong} from './helpers.mjs';
 
 // Every fetch / EventSource / beacon the page makes, from before the app's first script.
@@ -12,24 +12,22 @@ const TRACK = `(() => {
 
 export const tests = [
   {
-    name: 'static site: no requests to the Mac, no teacher, one quiet line',
+    name: 'static site: no requests to the Mac, one quiet line',
     async run({base, assert, page: open, catalog, sleep}) {
       const page = await open(VIEWPORTS.desktop);
       await page.send('Page.addScriptToEvaluateOnNewDocument', {source: TRACK});
-      await page.goto(base + '#/today');
-      await waitForRoute(page, '#/today');
-      for (const hash of ['#/pieces', '#/exercises', '#/progress']) {
-        await page.eval(`location.hash = '${hash}', true`);
-        await waitForRoute(page, hash);
-        await sleep(300);
-      }
-      await page.waitFor(`/The teacher lives on your Mac/.test(document.querySelector('.pg-settings > .pg-fine')?.textContent || '')`, {what: 'the quiet line in Progress'});
-      assert.match(await page.eval(`document.querySelector('.bk-title').textContent`), /Take this progress to your Mac/);
+      await page.goto(base + '#/pieces');
+      await waitForRoute(page, '#/pieces');
+      await sleep(300);
+      // Settings → Your data: the backup takes this browser's practice to the Mac.
+      await page.click('.nav-settings');
+      await page.waitFor(`/kept in this browser/.test(document.querySelector('#settings .set-where')?.textContent || '')`, {what: 'the quiet line in Settings'});
+      await page.waitFor(`/Take this progress to your Mac/.test(document.querySelector('#settings .bk-title')?.textContent || '')`, {what: 'the backup row'});
+      await page.click('#settings-close');
       const song = catalog.songs.find(s => s.id === 'ode-to-joy') || catalog.songs[0];
       await page.eval(`location.hash = '#/play/${encodeURIComponent(song.id)}', true`);
       await waitForSong(page);
-      await sleep(1500); // progress flush, teacher mount, bar comments would have fired by now
-      assert.equal(await page.eval(`!!document.querySelector('.tch-fab')`), false, 'no teacher button');
+      await sleep(1500); // progress flush and the like would have fired by now
       const calls = await page.eval(`window.__calls.filter(u => /\\/__[a-z]/.test(new URL(u, location.href).pathname))`);
       assert.deepEqual(calls, [], 'no requests to the Mac');
     },
@@ -38,8 +36,8 @@ export const tests = [
     name: 'static site: a backup from another browser is added, nothing twice',
     async run({base, assert, page: open}) {
       const page = await open(VIEWPORTS.phone);
-      await page.goto(base + '#/progress');
-      await waitForRoute(page, '#/progress');
+      await page.goto(base + '#/pieces');
+      await waitForRoute(page, '#/pieces');
       const r = await page.eval(`(async () => {
         const m = await window.pianoPWA.backup();
         const now = Date.now();

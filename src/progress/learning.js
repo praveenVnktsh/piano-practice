@@ -1,10 +1,8 @@
-// Progress sections for the learning path (docs/ROADMAP.md, Phases 3–4): letters from the
-// teacher, "Your path" (the graded syllabus with ticks), goals with dates, and the practice
+// Progress sections for the learning path (docs/ROADMAP.md, Phases 3–4):
+// "Your path" (the graded syllabus with ticks), goals with dates, and the practice
 // journal. Each builder takes a context and returns a DOM node (or null when there's nothing
-// to show). Used by ./view.js.
+// to show). The Progress dashboard that used them is gone (Phase 20); kept for the course.
 import {el} from '../app/dom.js';
-import {renderMarkdown} from '../teacher/markdown.js';
-import {exerciseName} from '../../teacher/actions.js';
 import {levelById as readingLevel} from '../trainer/levels.js';
 import {goalProgress, STATUS_LABEL} from './mastery.js';
 import {dayKey, MAX_GOALS, MAX_JOURNAL_TEXT} from './model.js';
@@ -18,27 +16,12 @@ const newId = () => { try { return crypto.randomUUID().replace(/-/g, ''); } catc
 
 const tick = done => el('span', {class: 'pg-tick' + (done ? ' is-done' : ''), 'aria-hidden': 'true'});
 const head = (title, ...rest) => el('div', {class: 'pg-card-head'}, el('h3', {text: title}), ...rest);
-
-// ───── Letters from your teacher ─────
-/** ctx: {letters: [{id, at, text, readAt}], onRead(id)} */
-export function lettersSection({letters, onRead}) {
-  if (!letters?.length) return null;
-  const sorted = letters.slice().sort((a, b) => b.id - a.id);
-  const unread = sorted.filter(l => !l.readAt).length;
-  return el('section', {class: 'pg-card pg-letters', id: 'letters', 'aria-label': 'Letters from your teacher'},
-    head('Letters from your teacher', el('span', {class: 'pg-muted', text: unread ? `${unread} unread` : `${sorted.length} letter${sorted.length === 1 ? '' : 's'}`})),
-    el('ol', {class: 'pg-letter-list', role: 'list'}, sorted.map(l => {
-      const first = String(l.text).split('\n').find(line => line.trim())?.replace(/^#+\s*|[*_`]/g, '').trim() || 'A letter';
-      const details = el('details', {class: 'pg-letter' + (l.readAt ? '' : ' is-unread')},
-        el('summary', {},
-          el('span', {class: 'pg-letter-date', text: shortDate(l.at)}),
-          el('span', {class: 'pg-letter-title', text: first.length > 90 ? first.slice(0, 88) + '…' : first}),
-          l.readAt ? null : el('span', {class: 'pg-letter-new', text: 'New'})),
-        el('div', {class: 'pg-letter-body', html: renderMarkdown(l.text)}));
-      details.addEventListener('toggle', () => { if (details.open && !l.readAt) { l.readAt = new Date().toISOString(); onRead?.(l.id); } });
-      return el('li', {}, details);
-    })));
-}
+// "ex:scale:C:major" → "C major scale" (an exercise id read aloud, for a tooltip).
+const exerciseName = id => {
+  const [, kind = '', key = '', quality = ''] = String(id).split(':');
+  const k = key.replace(/s$/, '♯').replace(/^([A-G])b$/, '$1♭');
+  return [k, quality, kind.replace(/-/g, ' ')].filter(Boolean).join(' ');
+};
 
 // ───── Your path ─────
 /** ctx: {path (curriculum()), open: id => void, expanded: Set<levelId>, toggle(id)} */
@@ -161,7 +144,7 @@ export function journalSection({journal, onAdd}) {
   el('input', {name: 'note', class: 'pg-journal-input', maxlength: MAX_JOURNAL_TEXT, autocomplete: 'off', placeholder: 'A line about today’s practice', 'aria-label': 'Journal note'}),
   el('button', {type: 'submit', class: 'text-btn', text: 'Add'}));
   return el('section', {class: 'pg-card pg-journal', 'aria-label': 'Practice journal'},
-    head('Journal', el('span', {class: 'pg-muted', text: 'your teacher reads it too'})),
+    head('Journal', el('span', {class: 'pg-muted', text: 'for you alone'})),
     recent.length ? el('ol', {class: 'pg-journal-list', role: 'list'}, recent.map(e => el('li', {},
       el('p', {class: 'pg-journal-meta'},
         el('span', {text: shortDate(e.at)}),

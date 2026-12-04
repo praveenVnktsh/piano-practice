@@ -1,10 +1,9 @@
 // The introduction's dialog (loaded by src/onboarding/index.js): welcome → your piano →
-// the four places → your level and daily goal → done (Today).
+// Pieces and Settings → your level → done (Pieces).
 import {el} from '../app/dom.js';
 import {LEVELS} from '../curriculum/data.js';
 import './onboarding.css';
 
-const GOALS = [10, 15, 20, 30, 45];
 const isIPad = () => /iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
 /** Shows the introduction → a promise of how it ended ('done' | 'skip'). markSeen() runs on close. */
@@ -12,12 +11,11 @@ export function showOnboarding({markSeen}) {
   const returnTo = document.activeElement;
   let step = 0, closed = false, settle;
   const done = new Promise(r => { settle = r; });
-  const choice = {level: 'beginner', goal: 15, touched: false};
-  // Start from what the student already chose (re-opened from Progress).
+  const choice = {level: 'beginner', touched: false};
+  // Start from what the student already chose (re-opened from Settings).
   import('../progress/store.js').then(s => s.getProgress()).then(doc => {
     if (choice.touched || closed) return;
     if (doc?.settings?.pathStart) choice.level = doc.settings.pathStart;
-    if (doc?.settings?.dailyGoalMin) choice.goal = doc.settings.dailyGoalMin;
     if (STEPS[step].id === 'level') render(false);
   }).catch(() => {});
 
@@ -37,8 +35,8 @@ export function showOnboarding({markSeen}) {
     {id: 'welcome', next: 'Begin', render: () => [
       el('p', {class: 'ob-kicker', text: 'Welcome'}),
       el('h2', {id: 'ob-title', tabindex: '-1', text: 'The practice room'}),
-      el('p', {id: 'ob-lead', class: 'ob-lead', text: 'A quiet place to learn the piano properly: a little technique, the pieces you are learning, a short reading drill, every day.'}),
-      el('p', {class: 'ob-text', text: 'This short introduction shows you around. It takes a minute, and you can skip it now or read it again later from Progress → Settings.'}),
+      el('p', {id: 'ob-lead', class: 'ob-lead', text: 'A quiet place to learn the piano properly: choose a piece you want to play, and learn it on the score, a few bars at a time.'}),
+      el('p', {class: 'ob-text', text: 'This short introduction shows you around. It takes a minute, and you can skip it now or read it again later from Settings.'}),
     ]},
     {id: 'piano', next: 'Continue', render: () => [
       el('p', {class: 'ob-kicker', text: 'Your piano'}),
@@ -56,39 +54,31 @@ export function showOnboarding({markSeen}) {
     ]},
     {id: 'places', next: 'Continue', render: () => [
       el('p', {class: 'ob-kicker', text: 'Finding your way'}),
-      el('h2', {id: 'ob-title', tabindex: '-1', text: 'Four places, nothing more'}),
-      el('p', {id: 'ob-lead', class: 'ob-lead', text: 'Everything lives in four places: down the left on a wide screen, along the bottom on an iPad held upright or a phone.'}),
+      el('h2', {id: 'ob-title', tabindex: '-1', text: 'Pieces, and the score'}),
+      el('p', {id: 'ob-lead', class: 'ob-lead', text: 'The menu has two entries: down the left on a wide screen, along the bottom on an iPad held upright or a phone.'}),
       el('ol', {class: 'ob-places'},
-        place('Today', 'Your home. One clear path each day: a warm-up, your current piece and a short reading drill, plus your daily goal and any homework.'),
-        place('Pieces', 'Your repertoire: bundled pieces by level, your own imports, and how far along each one is.'),
-        place('Exercises', 'Scales and arpeggios in every key, note reading, sight-reading, rhythm, theory and ear training.'),
-        place('Progress', 'Minutes, streaks and bars mastered, your path through the grades, goals, journal and settings.')),
-      el('p', {class: 'ob-text'}, el('strong', {text: 'Your teacher'}), ' is a companion, not a place: the quiet Teacher button opens letters in the margin from anywhere (on your Mac’s dev server). Press ', el('kbd', {text: '?'}), ' at any time for help and shortcuts.'),
+        place('Pieces', 'Every piece, from the easiest to the hardest, with the ones you are working on at the top. ▶ opens a piece on the score straight away; your own imports come at the end.'),
+        place('Settings', 'Sound, the view, your piano and iPad, help, and a backup of everything the app keeps.')),
+      el('p', {class: 'ob-text'}, 'Press ', el('kbd', {text: '?'}), ' at any time for help and shortcuts.'),
     ]},
     {id: 'level', next: 'Continue', render: () => [
       el('p', {class: 'ob-kicker', text: 'About you'}),
       el('h2', {id: 'ob-title', tabindex: '-1', text: 'Where shall we begin?'}),
-      el('p', {id: 'ob-lead', class: 'ob-lead', text: 'Choose the level that feels comfortable today. Your path in Progress starts there; you can change it whenever you like.'}),
+      el('p', {id: 'ob-lead', class: 'ob-lead', text: 'Choose the level that feels comfortable today. While you are a Beginner, the easiest pieces show note names and larger notes; you can change it whenever you like (Settings → The introduction).'}),
       el('fieldset', {class: 'ob-levels'},
         el('legend', {class: 'ob-legend', text: 'Your level'}),
         ...LEVELS.map(l => el('label', {class: 'ob-level'},
           el('input', {type: 'radio', name: 'ob-level', value: l.id, checked: l.id === choice.level || null,
             onchange: () => { choice.level = l.id; choice.touched = true; }}),
           el('span', {class: 'ob-level-text'}, el('span', {class: 'ob-level-name', text: l.name}), el('span', {class: 'ob-level-blurb', text: l.blurb}))))),
-      el('fieldset', {class: 'ob-goals'},
-        el('legend', {class: 'ob-legend', text: 'A daily goal'}),
-        el('div', {class: 'ob-goal-row'}, ...GOALS.map(m => el('label', {class: 'ob-goal'},
-          el('input', {type: 'radio', name: 'ob-goal', value: String(m), checked: m === choice.goal || null,
-            onchange: () => { choice.goal = m; choice.touched = true; }}),
-          el('span', {}, el('b', {text: String(m)}), ' min'))))),
     ]},
     {id: 'done', next: 'Start practising', render: () => [
       el('p', {class: 'ob-kicker', text: 'Ready'}),
       el('h2', {id: 'ob-title', tabindex: '-1', text: 'Well, then: to the piano.'}),
-      el('p', {id: 'ob-lead', class: 'ob-lead', text: 'Today has your first session laid out. Begin with the warm-up, then the piece; the app waits for each note until you are ready to play along in time.'}),
+      el('p', {id: 'ob-lead', class: 'ob-lead', text: 'Pick a piece near the top of Pieces and open it: the app waits for each note until you are ready to play along in time.'}),
       el('ul', {class: 'ob-tips'},
         el('li', {}, el('strong', {text: 'Listen'}), ' first, then ', el('strong', {text: 'Practise'}), ': small sections, slowly, hands separately when it is hard.'),
-        el('li', {}, 'Press ', el('kbd', {text: '?'}), ' for help and shortcuts; Progress → Settings shows this introduction again.')),
+        el('li', {}, 'Press ', el('kbd', {text: '?'}), ' for help and shortcuts; Settings shows this introduction again.')),
     ]},
   ];
 
@@ -120,8 +110,7 @@ export function showOnboarding({markSeen}) {
     go(step + 1);
   }
   function saveChoice() {
-    const {level, goal} = choice;
-    import('../progress/store.js').then(s => s.saveSettings({pathStart: level, dailyGoalMin: goal})).catch(e => console.warn('Settings not saved:', e));
+    import('../progress/store.js').then(s => s.saveSettings({pathStart: choice.level})).catch(e => console.warn('Settings not saved:', e));
   }
 
   function go(i) {
@@ -141,8 +130,8 @@ export function showOnboarding({markSeen}) {
     if (dialog.open) dialog.close();
     dialog.remove();
     if (how === 'done') {
-      if (location.hash && location.hash !== '#/' && location.hash !== '#/today') location.hash = '#/';
-      requestAnimationFrame(() => document.querySelector('#view .td a, #view .td button, #view')?.focus?.({preventScroll: true}));
+      if (location.hash !== '#/pieces') location.hash = '#/pieces';
+      requestAnimationFrame(() => document.getElementById('view')?.focus?.({preventScroll: true}));
     } else {
       // The page may have redrawn while the dialog was open: then the same button, newly drawn.
       let back = returnTo;

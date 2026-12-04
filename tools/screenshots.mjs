@@ -1,10 +1,10 @@
 // README screenshots: npm run screenshots [-- <name filter>] [--no-build] [--list]
 //
 // Builds the app into a temporary folder, serves it with `vite preview` (never the dev server, so
-// none of the Mac's private data — .data/, .teacher/, public/songs/local/ — is reachable) and
+// none of the Mac's private data — .data/, public/songs/local/ — is reachable) and
 // photographs it in headless, muted Chrome (tests/e2e/cdp.mjs) at retina scale. The pages are
 // filled with made-up demo practice (a few weeks on bundled public-domain pieces) seeded into the
-// throwaway profile's localStorage, and the teacher panel gets an obviously generic sample letter.
+// throwaway profile's localStorage.
 // Output: docs/screenshots/<name>.png (each kept under ~600 KB; larger shots are downscaled with
 // macOS `sips` when it is there).
 import {spawn, spawnSync} from 'node:child_process';
@@ -163,56 +163,26 @@ function demoStorage({theme = 'light'} = {}) {
   };
 }
 
-// A generic sample conversation for the Teacher panel, fed through a stand-in EventSource (vite
-// preview has no /__teacher). Nothing here comes from a real teacher.
-const SAMPLE_THREAD = () => {
-  const t = m => new Date(Date.now() - m * 60e3).toISOString();
-  return {
-    messages: [{id: 1, at: t(42), text: 'The B section of Für Elise keeps falling apart around bar 30. Any ideas?'}],
-    replies: [{id: 1, replyTo: 1, at: t(38), text:
-      'That passage changes hand position twice in two bars, so it is worth slowing right down.\n\n' +
-      '- Play bars **30–33** right hand alone in *Wait* until three clean passes in a row.\n' +
-      '- Then hands together at **♩ = 50**, and let *speed up after clean passes* take it from there.\n\n' +
-      'Keep the wrist loose on the repeated E–D♯: it is a turn, not a trill.',
-    actions: [
-      {type: 'plan', label: 'This week', items: [
-        {label: 'Bars 30–33, right hand, Wait', minutes: 5},
-        {label: 'Bars 30–33, hands together at ♩ = 50', minutes: 5},
-        {label: 'Whole A section, Play along', minutes: 5},
-      ]},
-    ]}],
-    status: {thinking: null},
-  };
-};
-
 // Stand-ins installed before the app starts: a Web MIDI keyboard (window.__midi([status, note,
-// velocity]) plays it) and, with `teacher`, an EventSource that hands the panel the sample thread
-// (and the page is told it is on the Mac, so the teacher is mounted).
-const fakes = ({teacher = false} = {}) => `(() => {
+// velocity]) plays it).
+const fakes = () => `(() => {
   const input = {id: 'demo', name: 'Digital Piano', manufacturer: 'Demo', state: 'connected', onmidimessage: null};
   const access = {inputs: new Map([['demo', input]]), outputs: new Map(), onstatechange: null};
   Object.defineProperty(navigator, 'requestMIDIAccess', {configurable: true, value: async () => access});
   window.__midi = data => input.onmidimessage?.({data: new Uint8Array(data), timeStamp: performance.now()});
-  ${teacher ? `try { sessionStorage.setItem('piano-practice.where', 'mac'); } catch {} // a built copy is a static site (src/app/mac.js): show the Mac's teacher
-  const thread = ${JSON.stringify(SAMPLE_THREAD())};
-  const json = v => Promise.resolve(new Response(JSON.stringify(v), {headers: {'content-type': 'application/json'}}));
-  const realFetch = window.fetch;
-  window.fetch = (u, o) => { const p = new URL(String(u), location.href).pathname;
-    return p === '/__teacher' ? json(thread) : p.startsWith('/__teacher/') ? json({}) : realFetch(u, o); };
-  window.EventSource = class { addEventListener() {} removeEventListener() {} close() {} };` : ''}
 })();`;
 
 // ───────────────────────── capture ─────────────────────────
 
 let base, browser;
 
-async function open(viewport, {theme = 'light', teacher = false, storage = {}} = {}) {
+async function open(viewport, {theme = 'light', storage = {}} = {}) {
   const page = await browser.newPage(viewport);
   const seed = {...demoStorage({theme}), ...storage};
   // Seed once per tab (sessionStorage survives reloads of the tab, not new tabs).
   await page.send('Page.addScriptToEvaluateOnNewDocument', {source: `try { if (!sessionStorage.getItem('demo-seeded')) {
     localStorage.clear(); const s = ${JSON.stringify(seed)}; for (const k in s) localStorage.setItem(k, s[k]); sessionStorage.setItem('demo-seeded', '1'); } } catch {}`});
-  await page.send('Page.addScriptToEvaluateOnNewDocument', {source: fakes({teacher})});
+  await page.send('Page.addScriptToEvaluateOnNewDocument', {source: fakes()});
   // No caret blinking or half-finished transitions in a photograph.
   await page.send('Page.addScriptToEvaluateOnNewDocument', {source: `addEventListener('DOMContentLoaded', () => { const s = document.createElement('style');
     s.textContent = '*, *::before, *::after { caret-color: transparent !important; transition-duration: 0s !important; animation-duration: 0s !important; animation-delay: 0s !important; }'; document.head.append(s); });`});
@@ -273,23 +243,10 @@ const ELISE = '#/play/fur-elise';
 
 /** name → async () => void. Each opens its own tab, so its state is its own. */
 const SHOTS = {
-  async today() {
-    const page = await open(DESKTOP);
-    await go(page, '#/today');
-    await sleep(600);
-    await shoot(page, 'today');
-  },
-  async 'today-dark'() {
-    const page = await open(DESKTOP, {theme: 'dark'});
-    await go(page, '#/today');
-    await sleep(600);
-    await shoot(page, 'today-dark');
-  },
   async pieces() {
     const page = await open(DESKTOP);
     await go(page, '#/pieces');
     await sleep(800);
-    await js(page, `const h = [...document.querySelectorAll('h2, h3')].find(e => /Beethoven/.test(e.textContent)); h.scrollIntoView({block: 'start'}); h.closest('.view-scroll').scrollTop -= 40`);
     await shoot(page, 'pieces');
   },
   async player() {
@@ -373,52 +330,6 @@ const SHOTS = {
     await sleep(600);
     await shoot(page, 'results-evenness');
   },
-  async exercises() {
-    const page = await open(DESKTOP);
-    await go(page, '#/exercises');
-    await sleep(500);
-    await shoot(page, 'exercises');
-  },
-  async technique() {
-    const page = await open(DESKTOP);
-    await go(page, '#/play/' + encodeURIComponent('ex:scale:D:major:both:2:up-down'));
-    await page.eval(`document.querySelector('input[name="menu-view"][value="sheet"]').click(), true`);
-    await sleep(1200);
-    await shoot(page, 'technique-scale');
-  },
-  async reading() {
-    const page = await open(DESKTOP);
-    await go(page, '#/train/reading');
-    await sleep(500);
-    await shoot(page, 'reading');
-  },
-  async lessons() {
-    const page = await open(DESKTOP);
-    await go(page, '#/exercises/lessons/keyboard');
-    await sleep(500);
-    await shoot(page, 'lessons');
-  },
-  async theory() {
-    const page = await open(DESKTOP);
-    await go(page, '#/exercises/theory/intervals');
-    await sleep(500);
-    await shoot(page, 'theory');
-  },
-  async ear() {
-    const page = await open(DESKTOP);
-    await go(page, '#/exercises/ear');
-    await sleep(500);
-    await shoot(page, 'ear');
-  },
-  async progress() {
-    const page = await open(DESKTOP);
-    await go(page, '#/progress');
-    await sleep(800);
-    await shoot(page, 'progress');
-    await js(page, `const h = [...document.querySelectorAll('.view-host:not([hidden]) *')].find(e => e.children.length === 0 && /^last 14 days$/i.test(e.textContent.trim())); const sc = h.closest('.view-scroll'); sc.scrollTop += h.getBoundingClientRect().top - 60`);
-    await sleep(400);
-    await shoot(page, 'progress-charts');
-  },
   async recording() {
     const page = await open(DESKTOP);
     await go(page, ELISE);
@@ -464,18 +375,6 @@ const SHOTS = {
     await sleep(400);
     await shoot(page, 'diagnostics');
   },
-  async teacher() {
-    const page = await open(DESKTOP, {teacher: true});
-    await go(page, ELISE);
-    await page.eval(`document.querySelector('input[name="menu-view"][value="sheet"]').click(), true`);
-    await js(page, `window.pianoPlayer.setSection(29, 33)`);
-    await page.waitFor(`document.querySelector('.tch-fab:not([hidden])')`, {what: 'the Teacher button'});
-    await sleep(600);
-    await page.click('.tch-fab');
-    await page.waitFor(`document.querySelector('.tch-panel:not([hidden]) .tch-letter')`, {what: 'the sample letter'});
-    await sleep(500);
-    await shoot(page, 'teacher');
-  },
   async 'ipad-portrait'() {
     const page = await open(IPAD_PORTRAIT);
     await go(page, ELISE);
@@ -494,9 +393,9 @@ const SHOTS = {
   },
   async phone() {
     const page = await open(PHONE);
-    await go(page, '#/today');
+    await go(page, '#/pieces');
     await sleep(600);
-    await shoot(page, 'phone-today');
+    await shoot(page, 'phone-pieces');
   },
 };
 
@@ -521,8 +420,8 @@ const freePort = () => new Promise((done, fail) => {
 async function main() {
   if (args.includes('--list')) { console.log(Object.keys(SHOTS).join('\n')); return 0; }
   const tmp = mkdtempSync(join(tmpdir(), 'pp-shots-'));
-  // TEACHER_DIR etc. point into the temp folder: nothing can reach the real .data/ or .teacher/.
-  const env = {...process.env, TEACHER_DIR: join(tmp, 'teacher'), RECORDINGS_DIR: join(tmp, 'recordings'), ERRORS_DIR: join(tmp, 'errors'), BROWSER: 'none'};
+  // RECORDINGS_DIR etc. point into the temp folder: nothing can reach the real .data/.
+  const env = {...process.env, RECORDINGS_DIR: join(tmp, 'recordings'), ERRORS_DIR: join(tmp, 'errors'), BROWSER: 'none'};
   delete env.INCLUDE_LOCAL_SONGS;
   delete env.ANNOTATE;
   const outDir = args.includes('--no-build') ? join(ROOT, 'dist') : join(tmp, 'dist');

@@ -1,5 +1,4 @@
-// Plain-text views of takes, reports and exam sheets: for the teacher CLI
-// (`node teacher/cli.js recordings | review`) and the compact summary sent to the teacher.
+// Plain-text views of takes, reports and exam sheets (the copyable text summary of a take).
 // Pure; tested in tests/record-report.test.js.
 import {barLines} from './report.mjs';
 import {compactMusicality, musicalityLines} from '../analysis/musicality.mjs';
@@ -18,7 +17,7 @@ export function takeLine(m) {
   return `${m.id} · ${day(m.at)} · ${m.title || m.songId} [${m.songId}]${m.name ? ` “${m.name}”` : ''} · ${duration(m.durationMs)} · ${m.notes} notes` +
     `${m.tempo ? ` · ♩ = ${m.tempo}` : ''} · ${m.mode}${m.exam ? ` (exam ${m.exam})` : ''}` +
     (s ? ` · accuracy ${pct(s.accuracy)}, timing ${s.timing ?? '–'}, ♩ ≈ ${s.tempo ?? '–'}` : ' · not compared yet') +
-    (m.sentAt ? ' · sent to teacher' : '');
+    (m.sentAt ? ' · sent' : '');
 }
 
 /** The comparison report as text, bar by bar. */

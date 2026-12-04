@@ -10,8 +10,7 @@ const p = (...c) => el('p', {}, ...c);
 const b = t => el('strong', {text: t});
 const term = (name, ...text) => [el('dt', {text: name}), el('dd', {}, ...text)];
 
-// Shortcuts, collected from the code: src/player.js (keyboard shortcuts), src/trainer/view.js,
-// src/rhythm/view.js, src/theory/view.js, src/ear/view.js, src/app/pieces.js, src/teacher/panel.js.
+// Shortcuts, collected from the code: src/player.js (keyboard shortcuts) and src/app/pieces.js.
 const SHORTCUTS = [
   ['Anywhere', [
     ['Help (this booklet)', k('?')],
@@ -34,29 +33,18 @@ const SHORTCUTS = [
     ['Page back (Pages view)', k('←', 'Page Up')],
     ['Bar boxes: one bar later / earlier', kk('↑', '↓')],
   ]],
-  ['In the exercises', [
-    ['Note reading: show the note name', k('H')],
-    ['Note reading: any octave counts', k('O')],
-    ['Note reading, rhythm: next round', k('Enter')],
-    ['Rhythm: tap the beat', k('Space')],
-    ['Theory and ear: choose an answer', k('1', '2', '3', '4')],
-  ]],
-  ['Pieces and the teacher', [
-    ['Pieces: from the search to the list', k('↓')],
-    ['Pieces: clear the search', k('Esc')],
-    ['Teacher: send / new line', kk('Enter', 'Shift+Enter')],
+  ['Pieces', [
+    ['From the search to the list', k('↓')],
+    ['Clear the search', k('Esc')],
   ]],
 ];
 
 const SECTIONS = [
-  {id: 'places', title: 'The four places', body: () => [
-    p('There are only four places in the app. Everything else, the player, the teacher and the settings, opens from them and leads back.'),
+  {id: 'places', title: 'Pieces and Settings', body: () => [
+    p('The menu has two entries. Everything else, the score and the player, opens from Pieces and leads back.'),
     el('dl', {class: 'hp-terms'},
-      ...term('Today', 'Your home. Each day it lays out a warm-up (the next technique step on your path), the piece you are learning (the top of Working on, unless you are learning one step by step) and a short reading drill, with your daily goal, streak and any homework from your teacher. Most days you need nothing else.'),
-      ...term('Pieces', 'The repertoire, grouped like a concert programme: bundled public-domain pieces with a grade, your own songs, imported scores (MusicXML, MXL, MEI, MIDI) and an experimental browser for the Mutopia archive. Each piece shows how far along it is: learning, secure, polished. Working on, at the top, is your folder of the pieces you are practising now: tap ＋ beside a piece (or ⋯ → Working on in the player) to add it.'),
-      ...term('Exercises', 'Technique (scales, arpeggios, five-finger positions, chromatic scales and cadences in every key, with fingering), note reading, sight-reading, rhythm, theory and ear training.'),
-      ...term('Progress', 'Your practice diary: minutes, streaks, the bars you have mastered, your path through the grades, goals with dates, the journal, recordings, letters from your teacher and the settings.'),
-      ...term('Teacher', 'A companion, not a place. The quiet Teacher button opens letters in the margin: ask about a bar, ask for feedback on your last attempt, and follow the buttons in the reply. It needs the dev server on your Mac.')),
+      ...term('Pieces', 'Every piece in one list, from the easiest to the hardest (by grade, then by length): bundled public-domain pieces, your own songs, and at the end the scores you imported (MusicXML, MXL, MEI, MIDI). ▶ beside a piece opens it in the player straight away. Each piece shows how far along it is: learning, secure, polished. Working on, at the top, is your folder of the pieces you are practising now: tap ＋ beside a piece (or ⋯ → Working on in the player) to add it.'),
+      ...term('Settings', 'The view, note names and fingering, sound and metronome, latency, your piano and iPad (This device), help, and the backup of your data. It opens from the menu, or from ⋯ in the player.')),
   ]},
   {id: 'practising', title: 'How practising works', body: () => [
     el('dl', {class: 'hp-terms'},
@@ -67,7 +55,7 @@ const SECTIONS = [
       ...term('Tempo', 'Tap ♩ = 72 to change the speed, turn on the metronome, or let it speed up by 5 % after each clean pass up to the piece’s tempo.'),
       ...term('Strategies', '⋯ → Strategy: the slow-practice ladder, dotted and reversed rhythms, blocked chords, and the memory check (the score hides while you play). One at a time.'),
       ...term('Results', 'After each pass a small card shows your accuracy, what went wrong and where, and with a real piano your evenness, dynamics and legato. “Again” goes straight back.'),
-      ...term('Recordings', 'Rec (R) records a take from your piano. Play it back with the score following, compare it with the score bar by bar, print a report, export MIDI, or send it to your teacher. Several pieces in order make a mock exam.')),
+      ...term('Recordings', 'Rec (R) records a take from your piano. Play it back with the score following, compare it with the score bar by bar, print a report or export MIDI.')),
     el('p', {}, el('em', {text: 'A good rhythm for a session: '}), 'listen once, practise a few bars hands separately in Wait, then together, then Play along slowly, and only then speed up.'),
   ]},
   {id: 'shortcuts', title: 'Keyboard shortcuts', body: () => SHORTCUTS.map(([h, rows]) => el('section', {class: 'hp-keyset'},
@@ -76,17 +64,17 @@ const SECTIONS = [
     p('The piano’s USB cable goes to the Mac; the iPad shows the app. iPad Safari has no Web MIDI, so the Mac relays your keyboard over Wi-Fi.'),
     el('ol', {class: 'hp-steps'},
       el('li', {}, 'On the Mac, in the project folder: ', el('code', {text: 'npm run dev:ipad'}), '.'),
-      el('li', {}, 'On the Mac, in Chrome: open ', el('code', {text: 'localhost:5173'}), '. At the foot of Today, ', b('Piano & iPad'), ': press ', b('Connect piano'), ' and allow MIDI. Keep the app open; it shows the address for the iPad.'),
+      el('li', {}, 'On the Mac, in Chrome: open ', el('code', {text: 'localhost:5173'}), '. At the foot of Pieces, ', b('Piano & iPad'), ': press ', b('Connect piano'), ' and allow MIDI. Keep the app open; it shows the address for the iPad.'),
       el('li', {}, 'On the iPad, in Safari: open that address, for example ', el('code', {text: 'http://192.168.1.20:5173/'}), '.'),
       el('li', {}, 'To keep it on the home screen: Share → Add to Home Screen. It opens full screen, like an app.')),
     p('The bridge reconnects by itself when the Wi-Fi drops or the Mac restarts the server; the player’s ⋯ menu shows the relay’s state and its delay. The screen stays awake while you practise.'),
   ]},
   {id: 'data', title: 'Where your data lives', body: () => [
     el('dl', {class: 'hp-terms'},
-      ...term('With the dev server on your Mac', 'Progress and journal in ', el('code', {text: '.data/progress.json'}), ', recordings in ', el('code', {text: '.data/recordings/'}), ', the teacher’s letters in ', el('code', {text: '.teacher/'}), ' and imported scores in ', el('code', {text: 'public/songs/local/'}), '. Every device using the server (the iPad too) shares them.'),
+      ...term('With the dev server on your Mac', 'Progress and journal in ', el('code', {text: '.data/progress.json'}), ', recordings in ', el('code', {text: '.data/recordings/'}), ' and imported scores in ', el('code', {text: 'public/songs/local/'}), '. Every device using the server (the iPad too) shares them.'),
       ...term('In a built copy', 'Without the dev server everything stays in this browser (local storage and IndexedDB). Clearing the site’s data clears it.'),
       ...term('Settings', 'Per-piece sections and tempi, the view, the theme and the sound are kept in this browser.')),
-    p(b('Backup. '), 'Progress → Settings → ', el('em', {text: 'Export my data'}), ' downloads one file with your progress, journal, letters, imports, recordings and settings. ', el('em', {text: 'Import backup'}), ' shows what a file holds and asks before replacing anything.'),
+    p(b('Backup. '), 'Settings → Your data → ', el('em', {text: 'Export my data'}), ' downloads one file with your progress, journal, imports, recordings and settings. ', el('em', {text: 'Import backup'}), ' shows what a file holds and asks before replacing anything.'),
     p('No account, no tracking: nothing leaves your Mac and iPad.'),
   ]},
 ];

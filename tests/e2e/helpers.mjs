@@ -6,10 +6,9 @@ export const VIEWPORTS = {
   phone: {width: 390, height: 844, mobile: true, scale: 3},
 };
 
-/** The four places and their sub-pages (docs/ARCHITECTURE.md "Views and routes"). */
-export const PLACES = ['#/today', '#/pieces', '#/exercises', '#/progress', '#/technique', '#/train/reading',
-  '#/exercises/sight-reading', '#/exercises/rhythm', '#/exercises/theory', '#/exercises/theory/key-signatures', '#/exercises/ear',
-  '#/exercises/lessons', '#/exercises/lessons/keyboard'];
+/** The old places and their sub-pages: every one of them now opens Pieces (src/app/router.js). */
+export const OLD_PLACES = ['#/', '#/today', '#/exercises', '#/progress', '#/technique', '#/train/reading',
+  '#/exercises/sight-reading', '#/exercises/theory/key-signatures', '#/exercises/lessons/keyboard', '#/pieces/mutopia'];
 
 /** Waits until the shell has rendered the route (nav present, view or player visible). */
 export async function waitForRoute(page, hash) {

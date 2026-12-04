@@ -7,12 +7,12 @@
 // Server part:
 //   {format: 'piano-practice-backup', version: 1, exportedAt, server: {
 //     data:    {'progress.json': <doc>, 'collections.json': <doc>, '<other>.json': <json>, ...}   .data/*.json (progress, journal, goals, collections…)
-//     teacher: {'messages.jsonl': '<text>', 'replies.jsonl': '…', 'student.md': '…', ...}   .teacher/
+//     recordings: {takes: [...], exams: [...], skipped}   .data/recordings (newest first, size-capped)
 //     imports: {index: [entry, ...], files: {'<name>.musicxml': '<base64>', ...}, skipped: [names]}
 //   }}
 // The browser part (localStorage settings, IndexedDB imports) is added by src/pwa/backup.js.
 //
-// Restore replaces .data/*.json and the teacher files present in the backup, and merges imported
+// Restore replaces the .data/*.json files present in the backup, and merges imported
 // scores (adds missing ones, keeps yours). Before writing, the current state is saved to
 // .data/backups/before-restore-<time>.json, so a restore can itself be undone by restoring that.
 // Nothing the client sends becomes a path unless it matches the strict name patterns below.
@@ -24,7 +24,6 @@ import {RECORDINGS_DIR, listTakes, listExams, readTake, readExam, saveTake, save
 
 const MAX_RECORDINGS_BYTES = 60 * 1024 * 1024; // recordings in one backup (newest kept first)
 const MAX_RECORDING_ITEMS = 10000;
-import {TEACHER_DIR} from '../teacher/store.js';
 import {SONGS_DIR, URL_BASE, ID_RE} from '../song-store/plugin.js';
 import {normalizeDoc} from '../src/progress/model.js';
 import {validateDoc as validateCollections} from '../src/collections/model.js';
@@ -34,11 +33,8 @@ export const VERSION = 1;
 export const MAX_RESTORE_BYTES = 80 * 1024 * 1024;
 export const MAX_IMPORT_FILES_BYTES = 40 * 1024 * 1024;
 const MAX_DATA_FILE = 8 * 1024 * 1024;
-const MAX_TEACHER_FILE = 16 * 1024 * 1024;
 
 const DATA_NAME = /^[a-z0-9][a-z0-9-]{0,40}\.json$/;
-const TEACHER_NAME = /^[a-z0-9][a-z0-9_-]{0,40}\.(jsonl|json|md)$/;
-const TEACHER_SKIP = new Set(['status.json']); // "teacher is thinking…" is transient
 const SCORE_NAME = /^[a-z0-9-]{1,48}-[0-9a-f]{8}\.(musicxml|mei|mxl)$/;
 
 class HttpError extends Error {
@@ -71,13 +67,11 @@ const files = (dir, re) => {
 
 // ───────── export ─────────
 
-export function collectServer({dataDir = DATA_DIR, teacherDir = TEACHER_DIR, songsDir = SONGS_DIR, recordingsDir = RECORDINGS_DIR, maxImportBytes = MAX_IMPORT_FILES_BYTES} = {}) {
+export function collectServer({dataDir = DATA_DIR, songsDir = SONGS_DIR, recordingsDir = RECORDINGS_DIR, maxImportBytes = MAX_IMPORT_FILES_BYTES} = {}) {
   const data = {};
   for (const name of files(dataDir, DATA_NAME)) {
     try { data[name] = JSON.parse(readFileSync(join(dataDir, name), 'utf8')); } catch { /* unreadable file: left out */ }
   }
-  const teacher = {};
-  for (const name of files(teacherDir, TEACHER_NAME)) if (!TEACHER_SKIP.has(name)) teacher[name] = readFileSync(join(teacherDir, name), 'utf8');
 
   let index = [];
   try { index = JSON.parse(readFileSync(join(songsDir, 'index.json'), 'utf8')).songs || []; } catch {}
@@ -105,12 +99,12 @@ export function collectServer({dataDir = DATA_DIR, teacherDir = TEACHER_DIR, son
   };
   try { keep(listTakes(recordingsDir), recordings.takes); } catch {}
   try { keep(listExams(recordingsDir), recordings.exams); } catch {}
-  return {format: FORMAT, version: VERSION, exportedAt: new Date().toISOString(), server: {data, teacher, imports: {index, files: scores, skipped}, recordings}};
+  return {format: FORMAT, version: VERSION, exportedAt: new Date().toISOString(), server: {data, imports: {index, files: scores, skipped}, recordings}};
 }
 
 // ───────── validation ─────────
 
-/** Checks a backup's server part → {data, teacher, imports, summary}. Throws HttpError(400). */
+/** Checks a backup's server part → {data, imports, recordings, summary}. A `teacher` section (backups from before the teacher was removed) is ignored. Throws HttpError(400). */
 export function validateServerPart(backup) {
   if (!isObj(backup) || backup.format !== FORMAT) throw new HttpError(400, 'not a Piano Practice backup file');
   if (!Number.isInteger(backup.version) || backup.version > VERSION) throw new HttpError(400, `backup version ${backup.version} is newer than this app understands`);
@@ -129,20 +123,6 @@ export function validateServerPart(backup) {
       if (text === undefined || text.length > MAX_DATA_FILE) throw new HttpError(400, `${name} is too large or empty`);
       data[name] = json;
     }
-  }
-  const teacher = {};
-  for (const [name, text] of Object.entries(isObj(s.teacher) ? s.teacher : {})) {
-    if (!TEACHER_NAME.test(name) || TEACHER_SKIP.has(name)) throw new HttpError(400, `unexpected teacher file name: ${name.slice(0, 60)}`);
-    if (typeof text !== 'string' || text.length > MAX_TEACHER_FILE) throw new HttpError(400, `${name} is not text or too large`);
-    if (name.endsWith('.jsonl')) {
-      for (const line of text.split('\n')) {
-        if (!line.trim()) continue;
-        let row;
-        try { row = JSON.parse(line); } catch { throw new HttpError(400, `${name} has a line that is not JSON`); }
-        if (!isObj(row)) throw new HttpError(400, `${name} has a line that is not an object`);
-      }
-    }
-    teacher[name] = text;
   }
   const imp = isObj(s.imports) ? s.imports : {};
   const scoreFiles = isObj(imp.files) ? imp.files : {};
@@ -163,9 +143,8 @@ export function validateServerPart(backup) {
   const takes = Array.isArray(rec.takes) ? rec.takes : [], exams = Array.isArray(rec.exams) ? rec.exams : [];
   if (takes.length + exams.length > MAX_RECORDING_ITEMS || ![...takes, ...exams].every(isObj)) throw new HttpError(400, 'the recordings section is malformed');
   const progress = data['progress.json'];
-  const count = text => (text || '').split('\n').filter(l => l.trim()).length;
   return {
-    data, teacher, imports: {index, files: scores}, recordings: {takes, exams},
+    data, imports: {index, files: scores}, recordings: {takes, exams},
     summary: {
       exportedAt: typeof backup.exportedAt === 'string' ? backup.exportedAt.slice(0, 40) : null,
       events: progress ? progress.events.length : 0,
@@ -173,9 +152,6 @@ export function validateServerPart(backup) {
       collections: data['collections.json'] ? data['collections.json'].collections.length : 0,
       favourites: data['collections.json'] ? data['collections.json'].favourites.length : 0,
       dataFiles: Object.keys(data),
-      teacherMessages: count(teacher['messages.jsonl']),
-      teacherReplies: count(teacher['replies.jsonl']),
-      teacherProfile: typeof teacher['student.md'] === 'string',
       imports: index.length,
       recordings: takes.length,
       examSheets: exams.length,
@@ -185,16 +161,15 @@ export function validateServerPart(backup) {
 
 // ───────── restore ─────────
 
-export function restoreServer(backup, {dataDir = DATA_DIR, teacherDir = TEACHER_DIR, songsDir = SONGS_DIR, recordingsDir = RECORDINGS_DIR, now = Date.now()} = {}) {
+export function restoreServer(backup, {dataDir = DATA_DIR, songsDir = SONGS_DIR, recordingsDir = RECORDINGS_DIR, now = Date.now()} = {}) {
   const parsed = validateServerPart(backup);
   // Keep what's there now, so the restore can be undone.
-  const before = collectServer({dataDir, teacherDir, songsDir, recordingsDir});
+  const before = collectServer({dataDir, songsDir, recordingsDir});
   const snapshotDir = join(dataDir, 'backups');
   const snapshot = `before-restore-${new Date(now).toISOString().replace(/[:.]/g, '-')}.json`;
   writeAtomic(snapshotDir, snapshot, JSON.stringify(before));
 
   for (const [name, json] of Object.entries(parsed.data)) writeAtomic(dataDir, name, JSON.stringify(json) + '\n');
-  for (const [name, text] of Object.entries(parsed.teacher)) writeAtomic(teacherDir, name, text);
 
   // Imports: add the scores this Mac doesn't have; never delete or overwrite.
   let added = 0;

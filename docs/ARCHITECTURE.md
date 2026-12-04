@@ -7,8 +7,7 @@ Verovio (WebAssembly).
 ```
 index.html                 app shell markup (player + import dialog; the shell adds the nav)
 src/main.js                boot: create shell, player, router
-src/app/                   shell: router, navigation (sidebar.js), Pieces, catalog, imports, theme
-src/today/                 Today, the home
+src/app/                   shell: router, navigation (sidebar.js: Pieces · Settings), Pieces (the home), catalog, imports, theme
 src/player.js              createPlayer(root) – listen / practice / MIDI / settings
 src/song.js                loadSong(source) – parse a score into a Song
 src/highway.js             falling-notes renderer
@@ -63,13 +62,26 @@ before the section start as `carried` (they are not expected again).
 `load` shows a loading state, swaps the song, restores that song's saved
 section/tempo (localStorage key per song id), and keeps global settings
 (view, labels, loop, mute, playhead, pedal) shared across songs.
-The player only touches elements inside `#player` and keeps the existing
-element IDs (`#um-*`, `#sec-*`, `#settings`, …).
+The player touches elements inside `#player`, plus the Settings sheet `#settings`, which sits
+outside it (index.html) so it opens from Pieces too (its id lookups fall back to the document); it
+keeps the existing element IDs (`#um-*`, `#sec-*`, `#settings`, …).
+`window.pianoPlayer.openSettings()` opens Settings from the navigation, also while the player is hidden.
 
 ### Routing (`src/app/router.js`)
-Four places (docs/DESIGN.md): `#/` or `#/today` (Today), `#/pieces`, `#/exercises`, `#/progress`;
-sub-pages of Exercises: `#/technique`, `#/train/reading`; and `#/play/<id>` (the player, full width).
-Unknown paths fall back to Today. The navigation is one `<nav class="nav">` (rail ≥ 900 px, tab bar below).
+The menu is **Pieces · Settings** (docs/ROADMAP.md, Phase 20). Routes:
+- `#/pieces` — Pieces, the home: `mountPieces(container, {library, head})` from `src/app/pieces.js`.
+- `#/piece/<id>` (`pieceHref(id)`) — the piece page (Stage 2). Until it exists the shell
+  replaces it with `#/play/<id>`.
+- `#/play/<id>` (`playHref(id)`) — the player, full width. Exercise ids start with `ex:`,
+  sight-reading pieces with `sr:`.
+- Everything else — `#/`, and the old places `#/today`, `#/exercises`, `#/progress`,
+  `#/technique`, `#/train/reading`, `#/exercises/…`, `#/pieces/mutopia` — is Pieces; the shell
+  rewrites the address to `#/pieces` (history.replaceState).
+
+`parseRoute(hash)` → `{name: 'pieces'} | {name: 'piece', id} | {name: 'play', id}`.
+Settings is not a route: the nav's Settings button opens the `#settings` sheet over whatever is
+showing (`src/app/settings-extras.js` adds Help, the introduction and backup to it).
+The navigation is one `<nav class="nav">` (rail ≥ 900 px, tab bar below).
 While the player is open, the shell turns the first button of the player's top bar
 (`#player-back`, else `#open-library`) into "← <place>" leading back to where the piece was opened.
 `<html data-route="place|play" data-view="<view>">` and `data-theme` (Auto / Paper / Concert hall,
@@ -99,15 +111,11 @@ Four modules, each owning its own files, connected only through these contracts.
   `detail: {level, right, wrong, accuracy, avgMs, durationMs, at}`.
 
 ### Views and routes (src/app/router.js)
-- `#/play/<id>` — the player (existing). Exercise ids start with `ex:` (see below).
-- `#/`, `#/today` — Today: `mountToday(container, {library, open})` from `src/today/view.js`.
-- `#/pieces` — the repertoire: `mountPieces(container, {library, head})` from `src/app/pieces.js`.
-- `#/exercises` — exercises hub: `mountExercises(container, {open})` from `src/exercises/view.js`.
-- `#/technique` — exercise builder: `mountTechnique(container, {open: id => void})` from `src/exercises/view.js`.
-- `#/progress` — progress dashboard: `mountProgress(container)` from `src/progress/view.js`.
-- `#/train/reading` — note-reading trainer: `mountReadingTrainer(container)` from `src/trainer/view.js`.
-Each `mount*` returns `{destroy()}`. The router shows one view at a time in the main area
-(hiding `#player` and calling `player.stop()` when leaving it), and each view imports its own CSS.
+See [Routing](#routing-srcapprouterjs) above. Today, Exercises, Progress and their sub-views
+(technique, note reading, sight-reading, rhythm, theory, ear, first lessons, Mutopia) were removed in
+Phase 20; their generators and data stay for the course (below). A view's `mount*` returns
+`{destroy()}`; the shell shows one view at a time in the main area (hiding `#player` and calling
+`player.stop()` when leaving it), and each view imports its own CSS.
 
 ### Exercises (src/exercises/)
 Exercise ids encode their parameters, e.g. `ex:scale:C:major:both:2:up-down`,
@@ -127,13 +135,15 @@ there when its id is, or an event with the same identity (type, time, piece/leve
 Every `/__` endpoint is a dev-server plugin (`apply: 'serve'`), so `onMac()` is decided once,
 without a request: an https page on a public host, or any built copy (`import.meta.env.DEV` false:
 GitHub Pages, `vite preview`), is static. Mac-only features check it before fetching (progress,
-collections, imports, recordings, backup, error log, iPad link, and the teacher, which isn't even
-mounted) and the public site shows one quiet line in Progress instead. sessionStorage
-`piano-practice.where` = `mac` | `static` overrides it for a tab (e2e tests of the teacher's side).
+collections, imports, recordings, backup, error log, iPad link)
+and the public site shows one quiet line in Settings → Your data instead. sessionStorage
+`piano-practice.where` = `mac` | `static` overrides it for a tab (tests).
 `tools/site-guard.mjs` holds the publish checks shared by `tools/publish-site.mjs` and
 `.github/workflows/publish-site.yml`.
 
-### Teacher hooks (v2.1)
+### Player hooks (formerly "Teacher hooks", v2.1)
+
+The teacher was removed in Phase 20 (no panel, no `/__teacher`, no `teacher/` CLI; `.teacher/` is left on disk, unread, and a `teacher` section in an old backup is ignored). The `window.pianoPlayer` hooks below stay: the shell, the e2e tests and the coming course use them. The rest of this section is history.
 - `window.pianoPlayer` (set by src/player.js once created) — a small control API the AI teacher's tools call:
   `getState() → {songId, title, composer, section: [first, last], sectionLabel, measureCount, tempo, targetTempo,
   mode: 'wait'|'timed', hands: 'both'|'right'|'left', view: 'falling'|'sheet'|'pages', playing, practicing, loop,

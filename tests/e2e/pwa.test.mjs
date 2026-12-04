@@ -46,7 +46,7 @@ export const tests = [
     timeout: 120000,
     async run({base, assert, page: open, catalog}) {
       const page = await open(VIEWPORTS.desktop);
-      await page.goto(base + '#/today');
+      await page.goto(base + '#/pieces');
       await page.waitFor(`navigator.serviceWorker.ready.then(r => !!r.active)`, {what: 'service worker active', timeout: 60000});
       await page.waitFor(`caches.keys().then(async ks => { const k = ks.find(k => k.startsWith('piano-practice-') && k !== 'piano-practice-dev'); if (!k) return false; const c = await caches.open(k); return (await c.keys()).length > 20; })`, {what: 'precache filled', timeout: 60000});
       const cached = await page.eval(`caches.keys().then(async ks => { const c = await caches.open(ks.find(k => k.startsWith('piano-practice-'))); return (await c.keys()).map(r => new URL(r.url).pathname); })`);
@@ -90,8 +90,8 @@ tests.push({
   name: 'backup: export and restore in the browser (no dev server)',
   async run({base, assert, page: open}) {
     const page = await open(VIEWPORTS.phone);
-    await page.goto(base + '#/progress');
-    await waitForRoute(page, '#/progress');
+    await page.goto(base + '#/pieces');
+    await waitForRoute(page, '#/pieces');
     const result = await page.eval(`(async () => {
       const m = await window.pianoPWA.backup();
       localStorage.setItem('piano-practice.theme', 'dark');

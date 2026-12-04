@@ -1,5 +1,5 @@
 // Progress document additions for Phase 4: journal notes, dated goals, measureCount, path start;
-// the dev-server endpoints that store them; and small pure helpers used by Today and the prompt.
+// and the dev-server endpoints that store them.
 import {createServer} from 'node:http';
 import {mkdtempSync, readFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
@@ -7,8 +7,6 @@ import {join} from 'node:path';
 import {afterEach, describe, expect, test} from 'vitest';
 import {appendJournal, emptyDoc, isDayKey, normalizeDoc, sanitizeEvent, sanitizeGoal, sanitizeJournalEntry, sanitizeSettings, MAX_GOALS} from '../src/progress/model.js';
 import {progressHandler} from '../progress-store/plugin.js';
-import {shouldPrompt, PROMPT_AFTER_MS} from '../src/progress/journal-prompt.js';
-import {barsText, scoreHasPickup} from '../src/today/view.js';
 
 const NOW = Date.UTC(2026, 10, 24, 12);
 const entry = (over = {}) => ({id: 'note000001', at: NOW - 3600e3, tz: -60, text: 'Left hand finally steady in bar 12', mood: 'good', songId: 'fur-elise', title: 'Für Elise', minutes: 14, ...over});
@@ -99,30 +97,5 @@ describe('progress store endpoints', () => {
     expect((await res.json()).goals).toEqual([]);
     expect((await send(base + '/goals', 'PUT', {goals: Array.from({length: MAX_GOALS + 1}, goal)})).status).toBe(400);
     expect((await send(base + '/goals', 'PUT', {nope: 1})).status).toBe(400);
-  });
-});
-
-describe('Today and journal helpers', () => {
-  test('bars wording follows the player, with pickup bars counted from 0', () => {
-    expect(barsText(8, 15)).toBe('Bars 9–16');
-    expect(barsText(3, 3)).toBe('Bar 4');
-    expect(barsText(8, 15, {pickup: true})).toBe('Bars 8–15');
-    expect(barsText(0, 4, {pickup: true})).toBe('Pickup – bar 4');
-    expect(barsText(0, 0, {pickup: true})).toBe('Pickup');
-  });
-  test('pickup detection from the first measure of MusicXML or MEI', () => {
-    expect(scoreHasPickup('<part><measure number="0" implicit="yes"><note/></measure><measure number="1">')).toBe(true);
-    expect(scoreHasPickup('<part><measure number="1"><note/></measure>')).toBe(false);
-    expect(scoreHasPickup('<section><measure xml:id="m1" n="0" metcon="false">')).toBe(true);
-    expect(scoreHasPickup('')).toBe(false);
-  });
-  test('the journal prompt waits for 3 minutes and goes quiet after two “Not now”s a day', () => {
-    expect(PROMPT_AFTER_MS).toBe(180000);
-    expect(shouldPrompt(170000, {}, NOW)).toBe(false);
-    expect(shouldPrompt(185000, {}, NOW)).toBe(true);
-    const today = new Date(NOW - new Date(NOW).getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-    expect(shouldPrompt(185000, {day: today, dismissed: 1}, NOW)).toBe(true);
-    expect(shouldPrompt(185000, {day: today, dismissed: 2}, NOW)).toBe(false);
-    expect(shouldPrompt(185000, {day: '2020-01-01', dismissed: 5}, NOW)).toBe(true);
   });
 });

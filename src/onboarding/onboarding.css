@@ -47,7 +47,7 @@ dialog.ob[open] { animation: ob-in 200ms var(--ease); }
 .ob-place-name { font: 500 24px/1 var(--font-display); }
 .ob-place-text { font: 16.5px/1.45 var(--font-text); color: var(--ink); }
 
-.ob-levels, .ob-goals { margin: 0 0 14px; padding: 0; border: 0; min-width: 0; }
+.ob-levels { margin: 0 0 14px; padding: 0; border: 0; min-width: 0; }
 .ob-legend { padding: 0; margin-bottom: 6px; font: 600 14px var(--font-ui); font-variant: all-small-caps; letter-spacing: .12em; color: var(--ink-soft); }
 .ob-level {
   position: relative; display: flex; gap: 12px; align-items: flex-start;
@@ -59,24 +59,11 @@ dialog.ob[open] { animation: ob-in 200ms var(--ease); }
 }
 .ob-level:hover { background: var(--paper-sunk); }
 .ob-level:has(input:checked) { border-color: color-mix(in srgb, var(--brass) 55%, var(--rule)); background: var(--brass-soft); }
-.ob-level input, .ob-goal input { accent-color: var(--brass); }
+.ob-level input { accent-color: var(--brass); }
 .ob-level input { margin: 5px 0 0; width: 18px; height: 18px; flex: none; }
 .ob-level-text { display: grid; gap: 2px; }
 .ob-level-name { font: 500 21px/1.1 var(--font-display); }
 .ob-level-blurb { font: 15.5px/1.4 var(--font-text); color: var(--ink-soft); }
-
-.ob-goal-row { display: flex; flex-wrap: wrap; gap: 8px; }
-.ob-goal { position: relative; display: inline-flex; }
-.ob-goal input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
-.ob-goal span {
-  display: inline-flex; align-items: baseline; gap: 4px; min-height: 44px; min-width: 64px; padding: 0 14px;
-  align-items: center; justify-content: center;
-  border: 1px solid var(--rule-strong); border-radius: var(--radius-control);
-  font: 14px var(--font-ui); color: var(--ink-soft);
-}
-.ob-goal b { font: 500 22px/1 var(--font-display); color: var(--ink); }
-.ob-goal input:checked + span { border-color: var(--brass); background: var(--brass-soft); color: var(--ink); }
-.ob-goal input:focus-visible + span { outline: 2px solid var(--brass); outline-offset: 2px; }
 .ob-level:has(input:focus-visible) { outline: 2px solid var(--brass); outline-offset: 1px; }
 
 .ob-tips { margin: 0 0 12px; padding-left: 1.2em; font: 18px/1.5 var(--font-text); }

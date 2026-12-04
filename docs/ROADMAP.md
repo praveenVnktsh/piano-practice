@@ -157,3 +157,28 @@ New capability arrives inside an existing place or behind progressive disclosure
 - [ ] P1 Calibrate musicality thresholds (phrase shape, tempo flex, voicing) against real recordings once there are some
 - [x] P1 Larger noteheads option for beginners (Phase 13 leftover)
 - [ ] P2 Memorisation ladder (Phase 12 P2), sustained-use e2e (Phase 16 P2), duets (Phase 17 P2)
+
+## Phase 20: Piece-first ⏳
+The student uses the score player almost only: the app becomes Pieces → piece page → Play (or an
+optional course). Plan: `docs/superpowers/plans/2026-12-03-piece-first-course.md`; spec:
+`docs/superpowers/specs/2026-12-03-piece-first-course-design.md`.
+
+**Stage 0: upright iPad = a printed page**
+- [ ] P0 Portrait page view: several systems at printed size, the playhead line by line, half-page turns; landscape unchanged; a setting for one line
+
+**Stage 1: the cut + Pieces by difficulty**
+- [x] P0 Remove the teacher: panel, bar comments, "Send to teacher", composed exercises, `teacher/` CLI and the `/__teacher` plugin; backups no longer carry `.teacher/` (old backups still restore; `.teacher/` stays on disk, unread)
+- [x] P0 Menu: Pieces · Settings. Old routes (`#/`, `#/today`, `#/exercises`, `#/progress`, …) redirect to `#/pieces`; `#/play/<id>` unchanged; `#/piece/<id>` (`pieceHref`) opens the player until the piece page exists. Settings (moved out of `#player`) opens from the menu anywhere and gains Help, the introduction and backup
+- [x] P0 Delete Today, Exercises, Progress and the collections/setlists UI, and the trainer, sight-reading, rhythm, theory, ear, lessons and Mutopia views. Kept for the course: the exercise and sight-reading generators, the progress store/model/mastery/stats/merge, curriculum and lesson data, Working on
+- [x] P0 Pieces: one list easiest → hardest (`src/app/difficulty.mjs`), Working on first (reorder kept), search, ▶ per row to the player, the row to the piece page, Your songs (imports) last with Remove, Piano & iPad card at the foot
+
+**Stage 2: the piece page**
+- [ ] P0 `#/piece/<id>`: title, composer, grade, key, time, bars, length at tempo; Play (primary) and "Learn it with a course"
+
+**Stage 3: learning from what you play**
+- [ ] P0 The player emits `practice:notes` in every mode (Listen included)
+- [ ] P0 Recorder: per-note outcomes; skill profile (tags, decayed counters, confusions) in `.data/skills.json`; "What the app has noticed"
+
+**Stage 4: the course**
+- [ ] P0 Piece skills + evidence; course steps, validation and a rules planner
+- [ ] P1 Claude planner on the Mac (`claude -p`, falls back to rules); checklist on the piece page; "Back to the course" in the player
