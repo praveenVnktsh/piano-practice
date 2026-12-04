@@ -74,9 +74,10 @@ The menu is **Pieces · Settings** (docs/ROADMAP.md, Phase 20). Routes:
   from `src/app/piece-page.js` → `{destroy, title, courseSlot, courseButton}`; facts from
   `pieceFacts(song, entry)` (`src/app/piece-facts.mjs`, pure) on a song loaded off-screen with
   `loadSong`. Unknown id → toast + `#/pieces`. Play leaves a return target, so the player's ←
-  comes back to the page.
+  comes back to the page. The same song feeds the course (`mountCourse`, below).
 - `#/play/<id>` (`playHref(id)`) — the player, full width. Exercise ids start with `ex:`,
-  sight-reading pieces with `sr:`.
+  sight-reading pieces with `sr:` (a course's constrained ones `sr:c:<base64url JSON>`), a course's
+  own `.notes` exercise `cn:<id>` (`catalog.resolveEntry` → `/__course/notes/<id>.musicxml`, Mac only).
 - Everything else — `#/`, and the old places `#/today`, `#/exercises`, `#/progress`,
   `#/technique`, `#/train/reading`, `#/exercises/…`, `#/pieces/mutopia` — is Pieces; the shell
   rewrites the address to `#/pieces` (history.replaceState).
@@ -112,6 +113,10 @@ Four modules, each owning its own files, connected only through these contracts.
   `detail: {songId, title, kind: 'listen' | 'practice', durationMs, at}`. Durations under 3 s are not sent.
 - `trainer:result` — a note-reading drill finished.
   `detail: {level, right, wrong, accuracy, avgMs, durationMs, at}`.
+- `practice:notes` — a session ended (every mode, Listen included): what was played, for the skill
+  profile. `detail: {songId, at, mode, tempo, hands, section, played, groups}` (src/course/recorder.mjs).
+- `skills:change` (detail: profile) after the skill profile is saved; `course:change`
+  (detail: `{pieceId, course | null}`) after a course is saved or deleted.
 
 ### Views and routes (src/app/router.js)
 See [Routing](#routing-srcapprouterjs) above. Today, Exercises, Progress and their sub-views
@@ -525,3 +530,45 @@ The teacher was removed in Phase 20 (no panel, no `/__teacher`, no `teacher/` CL
   pitch (`getState().controlKey`). On-screen keys and the microphone never act as the control key.
   Settings → *Control key on your piano* → *Change…* takes the next MIDI note-on as the new key.
   `getState()` also has `repair` and `repairOffer`.
+
+## Phase 20: the course (src/course/, course/)
+
+An optional course per piece, planned from what the piece needs and what the student has shown
+(spec: docs/superpowers/specs/2026-12-03-piece-first-course-design.md). Pure logic is `.mjs` with
+unit tests; the views are thin; the player is untouched apart from `practice:notes` and `score()`.
+
+| Module | Role |
+| --- | --- |
+| `src/course/recorder.mjs` | `outcomes(practice:notes detail, score)` → per-note clean / wrong (what was played) / skipped; Listen matched within ±250 ms, silent bars ignored |
+| `src/course/profile.mjs` | `foldSession(profile, outcomes, score, {at, fifths})` — tags (`read:<clef>:<note>`, `leap:<k>`, `rhythm:<value>`, `together`, `key:<fifths>`, …), decayed counters (half-life 21 days), confusions, timing; `noticed(profile)` → plain-words strengths and mistakes |
+| `src/course/profile-store.js` | listens for `practice:notes`; saves to `/__course/skills` or localStorage `piano-practice.skills`; `getProfile()` |
+| `src/course/skills.mjs` | `pieceSkills(score, entry)` → `[{id, label, kind, params}]`: scale, arpeggio, read, rhythm, leap, together, accidental |
+| `src/course/evidence.mjs` | `skillEvidence(profile, skills, progressDoc)` → per skill `{state: proven \| gap \| unknown, score, why}` |
+| `src/course/steps.mjs` | the course JSON, `validateCourse(json, {measureCount, pieceId})`, `stepTarget(step, pieceId)` → `{id, setup}`, `STEP_SCHEMA_DOC` (for the brief) |
+| `src/course/rules.mjs` | `rulePlan({skills, evidence, piece})` → a valid course, always (the fallback and the public site's planner) |
+| `src/course/store.js` | client: `getCourse`, `saveCourse` (newer `updatedAt` wins on the Mac), `deleteCourse`, `planCourse({score, entry})` (Mac: `POST /__course/plan`, 60 s, validated again; else / on failure `rulePlan`), `replan(course, …)` (`mergeReplan`: done steps and tried sight-reading kept verbatim, the rest from a fresh plan), `markStep(course, stepId, result)` (pure: done at ≥ 90 %; sight-reading only on its first attempt, which also retires the stage's other passages; otherwise `attempts` grows), `nextStep`, `recordStepResult` |
+| `src/course/checklist.js`, `course.css` | `mountCourse({slot, button, entry, song})` on the piece page: the offer, "Planning your course…", the four stages, Start / Continue, the source note, ⋯ Re-plan the rest / Delete course |
+| `src/course/session.js` | `startCourseSession({toast, goBack})` from the shell (src/app/index.js): the step's entry hints (Wait, Practise), its setup after load via `window.pianoPlayer` (`setSection/setHands/setMode/setTempo`; a plan step sets `piano-practice.learn.apply` so src/learn/guide.js starts the plan), `practice:result` / `learn:step` → `recordStepResult`, the "Step done" toast with Back to the course, ← "Course" |
+| `course/plugin.js`, `course/store.js`, `course/claude.js`, `course/brief.md` | the dev server's `/__course/*` and `claude -p` |
+
+Course JSON: `{version: 1, pieceId, createdAt, updatedAt, source: 'claude' | 'rules', note, steps}`,
+`step = {id, stage: check | skills | sightread | piece, type: exercise | sightread | passage | notes | plan,
+title, why, params, done, doneAt, result, attempts?}`.
+
+Session keys: sessionStorage `piano-practice.course-step` = `{pieceId, stepId, targetId, title, type,
+setup}` while a step is open in the player (cleared when the player is left for a page or another
+piece); `piano-practice.course-replan` = the piece whose remaining steps are re-planned (in the
+background) when its page opens. localStorage `piano-practice.courses` = `{[pieceId]: course}` off the Mac.
+
+Dev-server endpoints (Mac only, `apply: 'serve'`; files in `COURSE_DATA_DIR`, default `.data`):
+
+| Endpoint | |
+| --- | --- |
+| `GET /__course/skills` / `PUT` | the skill profile (`skills.json`); an older PUT → 409 `{stale, profile}` |
+| `GET /__course/courses/<encodeURIComponent(pieceId)>` | `{course}` (null when none) |
+| `PUT /__course/courses/<id>` | `{ok, course}`; an older `updatedAt` than on disk → 409 `{ok: false, stale: true, course}` |
+| `DELETE /__course/courses/<id>` | `{ok: true}` |
+| `POST /__course/plan` | `{piece, skills, evidence, noticed, history, remaining?}` → `{course, source: 'claude'}` or `{course: null, reason}` (both 200). Runs `claude -p --output-format json --no-session-persistence --model sonnet --allowedTools ""` with `course/brief.md` + the input on stdin (`COURSE_CLAUDE_BIN`, `COURSE_CLAUDE_TIMEOUT_MS`, 45 s), validated with `validateCourse` |
+| `POST /__course/notes` | `{source}` (`.notes` text, ≤ 4000 chars) → `{id}`, compiled with tools/notes2musicxml.mjs into `course-notes/<id>.musicxml` |
+| `GET /__course/notes/<id>.musicxml` | the compiled score (the player's `cn:<id>`) |
+

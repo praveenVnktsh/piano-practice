@@ -28,7 +28,7 @@ const escapeHtml = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': 
 const NOOP = {loaded() {}, leaving() {}, refresh() {}, listened() {}};
 
 /** Pieces with a plan and a first look: not exercises or generated sight-reading. */
-export const learnable = id => !!id && !/^(ex|sr):/.test(String(id));
+export const learnable = id => !!id && !/^(ex|sr|cn):/.test(String(id));
 
 function h(tag, attrs = {}, ...children) {
   const node = document.createElement(tag);

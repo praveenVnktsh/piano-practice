@@ -15,6 +15,7 @@ import {initTheme} from './theme.js';
 import {el, icon} from './dom.js';
 import {startProgressTracking, getProgress, CHANGE_EVENT} from '../progress/store.js';
 import {startProfileTracking} from '../course/profile-store.js';
+import {startCourseSession, pieceHref} from '../course/session.js';
 import {installHelp} from '../help/index.js';
 import {aidsFor, isBeginnerPiece, studentIsBeginner} from '../curriculum/aids.js';
 import {startOnboarding} from '../onboarding/index.js';
@@ -50,6 +51,15 @@ export async function startApp() {
   installHelp({shell}); // "?" help overlay (before any view mounts: its key guard runs first)
   mountSettingsExtras($('settings')); // help, the introduction and backup, in Settings
   const back = createBackButton(root);
+  // A course step opened in the player (src/course/session.js): its setup, its result, "Back to the course".
+  const course = startCourseSession({
+    toast,
+    goBack: rec => {
+      const btn = root.querySelector('#player-back, #open-library');
+      if (btn && courseBack === rec.pieceId) btn.click(); else navigate(pieceHref(rec.pieceId));
+    },
+  });
+  let courseBack = null; // the piece whose course the player's ← leads back to
   // Sight-reading: "Another one" is the results card's primary action (src/player.js).
 
   // ───── the library: catalogs + imports ─────
@@ -150,7 +160,8 @@ export async function startApp() {
 
   function open(entry, source) {
     document.title = `${entry.title} · ${APP_NAME}`;
-    if (currentId === entry.id) return;
+    const step = course.stepFor(entry.id);
+    if (currentId === entry.id) { if (step) course.applySetup(step); return; }
     currentId = entry.id;
     setLast(entry.id);
     let songPromise;
@@ -161,7 +172,9 @@ export async function startApp() {
     });
     // The player applies the entry's own hints (sight-reading: `mode`, `intent`) for that piece only.
     const hint = aidsFor(entry, {beginner});
-    Promise.resolve(player.load(hint ? {...entry, aids: hint} : entry, songPromise)).catch(() => {});
+    const hinted = step ? {...entry, ...course.hints(step)} : entry;
+    Promise.resolve(player.load(hint ? {...hinted, aids: hint} : hinted, songPromise))
+      .then(s => { if (s && step && currentId === entry.id) course.applySetup(step); }).catch(() => {});
   }
 
   // Ids that aren't in a catalog ("ex:…" exercises are generated on demand): catalog.resolveEntry.
@@ -197,6 +210,7 @@ export async function startApp() {
       const arg = route.arg ?? route.id;
       const key = arg ? `${route.name}/${arg}` : route.name;
       if (host.showing !== key) player.stop();
+      course.left();
       shell.dataset.route = 'place';
       document.documentElement.dataset.route = 'place';
       document.documentElement.dataset.view = route.name;
@@ -212,6 +226,11 @@ export async function startApp() {
     nav.setActive(null);
     let ret = null;
     try { ret = JSON.parse(ssGet(RETURN_KEY) || 'null'); } catch {}
+    // A course step: ← goes back to its piece's page, the course.
+    if (course.stepFor() && !course.stepFor(route.id)) course.left();
+    const step = course.stepFor(route.id);
+    courseBack = step?.pieceId ?? null;
+    if (step) ret = {href: pieceHref(step.pieceId), label: 'Course'};
     back.set(ret?.href ? ret : {href: '#/pieces', label: 'Pieces'}, !!ret && cameFrom === ret.href);
     host.hide();
     await ready;

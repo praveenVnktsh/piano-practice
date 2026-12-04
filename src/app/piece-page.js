@@ -3,8 +3,8 @@
 // player; the ＋ / ✓ Working on toggle (src/collections/); the facts as a programme note (key,
 // time, length at tempo, hands and ranges: src/app/piece-facts.mjs, from the score loaded
 // off-screen with loadSong); how the practice is going, when there is any. The course is
-// optional and comes later (docs/superpowers/plans/2026-12-03-piece-first-course.md, Stage 4):
-// its "Learn it with a course" button waits hidden, and `courseSlot` is where its checklist goes.
+// optional (docs/superpowers/plans/2026-12-03-piece-first-course.md, Stage 4): "Learn it with a
+// course" plans one and `courseSlot` shows its checklist (src/course/checklist.js).
 //
 // mountPiecePage(node, {library, id, head}) → {destroy(), title, courseSlot, courseButton}, or
 // null when the piece isn't in the library (a toast, and back to Pieces).
@@ -19,6 +19,7 @@ import {collections, loadCollections, updateCollections, CHANGE_EVENT as COLLECT
 import {CHANGE_EVENT, getProgress} from '../progress/store.js';
 import {songStats} from '../progress/stats.js';
 import {pieceMastery, STATUS_LABEL} from '../progress/mastery.js';
+import {mountCourse} from '../course/checklist.js';
 
 const HAND = {r: 'Right hand', l: 'Left hand'};
 
@@ -27,7 +28,7 @@ export async function mountPiecePage(container, {library, id}) {
   const entry = library.find(id);
   if (!entry) {
     // Generated pieces (exercises, sight-reading) have no page: they open in the player.
-    if (/^(ex|sr):/.test(id)) navigate(playHref(id), {replace: true});
+    if (/^(ex|sr|cn):/.test(id)) navigate(playHref(id), {replace: true});
     else {
       library.toast('That piece isn’t in your library — it may have been deleted or renamed.');
       navigate('#/pieces', {replace: true});
@@ -46,8 +47,8 @@ export async function mountPiecePage(container, {library, id}) {
     el('span', {class: 'pp-play-icon', 'aria-hidden': 'true', text: '▶'}), el('span', {text: 'Play'}));
   const playNote = el('span', {class: 'pp-play-note', text: 'the whole piece'});
   const wo = canWorkOn(entry.id) ? el('button', {type: 'button', class: 'pp-wo', onclick: () => updateCollections(d => setWorkingOn(d, entry.id, !working()))}) : null;
-  // Stage 4 (the course) shows this button and wires it; until then it stays hidden.
-  const courseButton = el('button', {type: 'button', class: 'quiet-btn pp-course', 'data-course-start': '', hidden: true}, 'Learn it with a course');
+  // The course (src/course/checklist.js) shows this button when the piece has no course yet.
+  const courseButton = el('button', {type: 'button', class: 'pp-course', 'data-course-start': '', hidden: true}, 'Learn it with a course');
   const actions = el('div', {class: 'pp-actions'}, el('div', {class: 'pp-play-wrap'}, play, playNote), wo, courseButton);
   const courseSlot = el('div', {class: 'pp-course-slot'});
   const facts = el('dl', {class: 'pp-facts', 'aria-busy': 'true'});
@@ -77,7 +78,10 @@ export async function mountPiecePage(container, {library, id}) {
 
   // ───── the facts, from the score ─────
   const row = (term, ...value) => el('div', {class: 'pp-fact'}, el('dt', {text: term}), el('dd', {}, ...value));
-  loadSong(songSource(entry)).then(song => {
+  const songLoad = Promise.resolve().then(() => loadSong(songSource(entry)));
+  songLoad.catch(() => {});
+  const course = mountCourse({slot: courseSlot, button: courseButton, entry, song: songLoad});
+  songLoad.then(song => {
     if (destroyed) return;
     const f = pieceFacts(song, entry);
     const length = lengthText(f.minutes);
@@ -122,6 +126,7 @@ export async function mountPiecePage(container, {library, id}) {
     courseButton,
     destroy() {
       destroyed = true;
+      course.destroy();
       window.removeEventListener(COLLECTIONS_EVENT, renderWorkingOn);
       window.removeEventListener(CHANGE_EVENT, renderStatus);
       root.remove();

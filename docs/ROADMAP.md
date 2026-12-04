@@ -173,12 +173,13 @@ optional course). Plan: `docs/superpowers/plans/2026-12-03-piece-first-course.md
 - [x] P0 Pieces: one list easiest → hardest (`src/app/difficulty.mjs`), Working on first (reorder kept), search, ▶ per row to the player, the row to the piece page, Your songs (imports) last with Remove, Piano & iPad card at the foot
 
 **Stage 2: the piece page**
-- [x] P0 `#/piece/<id>` (`src/app/piece-page.js`, facts from `src/app/piece-facts.mjs`): title, composer, grade, key, time, bars, length at tempo, hands and ranges; Play (primary, the whole piece; the player's ← comes back here); Working on toggle. "Learn it with a course" waits hidden (with the `courseSlot` for the checklist) until Stage 4
+- [x] P0 `#/piece/<id>` (`src/app/piece-page.js`, facts from `src/app/piece-facts.mjs`): title, composer, grade, key, time, bars, length at tempo, hands and ranges; Play (primary, the whole piece; the player's ← comes back here); Working on toggle. "Learn it with a course" (Stage 4) offers the optional course
 
 **Stage 3: learning from what you play**
 - [x] P0 The player emits `practice:notes` in every mode (Listen included); `pianoPlayer.score()` gives the loaded score
 - [x] P0 Recorder: per-note outcomes (`src/course/recorder.mjs`); skill profile (tags, decayed counters, confusions; `src/course/profile.mjs`) in `.data/skills.json` via `/__course/skills` (localStorage `piano-practice.skills` on the public site); Settings → "Your playing" lists what the app has noticed
 
 **Stage 4: the course**
-- [ ] P0 Piece skills + evidence; course steps, validation and a rules planner
-- [ ] P1 Claude planner on the Mac (`claude -p`, falls back to rules); checklist on the piece page; "Back to the course" in the player
+- [x] P0 Piece skills + evidence (`src/course/skills.mjs`, `evidence.mjs`); course steps, validation and a rules planner (`steps.mjs`, `rules.mjs`); constrained sight-reading (`sr:c:…`)
+- [x] P1 Claude planner on the Mac (`course/claude.js`, `claude -p`, validated; falls back to rules); `/__course/*` endpoints and `.data/courses.json`
+- [x] P1 Checklist on the piece page (`src/course/checklist.js`, `store.js`): four stages, Start / Continue, "Planned by Claude" / "Planned without Claude", Re-plan and Delete; a step opens set up in the player (`src/course/session.js`, from the shell: no player changes), ticks off at ≥ 90 % (sight-reading: first attempt), "Step done" → Back to the course, ← Course; re-plans the steps not done after a session

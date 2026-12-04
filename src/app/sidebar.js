@@ -51,11 +51,14 @@ export function createToast(shell) {
   const box = el('div', {class: 'toast', role: 'status', 'aria-live': 'polite', hidden: true});
   shell.append(box);
   let timer = null;
-  return (text, tone = 'warn') => {
+  // toast(text, tone, {action: {label, onClick}, sticky}): an optional action button; a sticky
+  // toast with an action stays for 20 s.
+  return (text, tone = 'warn', {action = null, sticky = false} = {}) => {
     clearTimeout(timer);
     box.hidden = !text;
     box.dataset.tone = tone;
-    box.replaceChildren(...(text ? [el('span', {text}), el('button', {type: 'button', class: 'toast-close', 'aria-label': 'Dismiss', onclick: () => { box.hidden = true; }}, icon('close'))] : []));
-    if (text) timer = setTimeout(() => { box.hidden = true; }, tone === 'ok' ? 5000 : 9000);
+    const act = text && action ? el('button', {type: 'button', class: 'toast-action', onclick: () => { box.hidden = true; action.onClick(); }}, action.label) : null;
+    box.replaceChildren(...(text ? [el('span', {text}), act, el('button', {type: 'button', class: 'toast-close', 'aria-label': 'Dismiss', onclick: () => { box.hidden = true; }}, icon('close'))].filter(Boolean) : []));
+    if (text) timer = setTimeout(() => { box.hidden = true; }, action && sticky ? 20000 : tone === 'ok' ? 5000 : 9000);
   };
 }

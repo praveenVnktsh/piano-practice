@@ -6,7 +6,8 @@
 //   STEP_SCHEMA_DOC                            → the shape in plain words, one example per type (for the brief)
 //
 // course = {version: 1, pieceId, createdAt, updatedAt, source: 'claude' | 'rules', note, steps: [step]}
-// step   = {id, stage, type, title, why, params, done, doneAt, result}
+// step   = {id, stage, type, title, why, params, done, doneAt, result, attempts?}
+//   attempts: [{accuracy, at}] results that didn't finish the step (kept, at most 10; src/course/store.js)
 //   stage: 'check' | 'skills' | 'sightread' | 'piece'
 //   type:  'exercise'  params = generateExercise params (src/exercises/generate.js) → exerciseId(params)
 //          'sightread' params = {fifths, mode, hands, low, high, values, bars, seed, time?} → 'sr:c:…'
@@ -87,6 +88,10 @@ function cleanParams(type, raw, {measureCount, index}) {
   throw Error('unknown type');
 }
 
+const attemptsOf = list => (Array.isArray(list) ? list : [])
+  .filter(a => isObj(a) && Number.isFinite(a.accuracy) && Number.isFinite(a.at))
+  .slice(-10).map(a => ({accuracy: Math.max(0, Math.min(100, Math.round(a.accuracy))), at: a.at}));
+
 /** Checks and cleans a course (from Claude, the rules or storage). */
 export function validateCourse(json, {measureCount, now = Date.now(), pieceId} = {}) {
   if (!isObj(json)) return {ok: false, errors: ['a course must be a JSON object']};
@@ -124,7 +129,8 @@ export function validateCourse(json, {measureCount, now = Date.now(), pieceId} =
     if (problems.length) { errors.push(...problems.map(p => `${at}: ${p}`)); return; }
     out.push({id, stage: s.stage, type: s.type, title, why: str(s.why, MAX_WHY), params,
       done: s.done === true, doneAt: s.done === true && Number.isFinite(s.doneAt) ? s.doneAt : null,
-      result: s.done === true && isObj(s.result) ? s.result : null});
+      result: s.done === true && isObj(s.result) ? s.result : null,
+      ...(attemptsOf(s.attempts).length ? {attempts: attemptsOf(s.attempts)} : {})});
   });
   if (errors.length) return {ok: false, errors};
   const order = new Map(STAGES.map((st, i) => [st, i]));

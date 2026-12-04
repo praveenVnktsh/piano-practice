@@ -137,9 +137,54 @@ opens from Pieces and leads back with **←**.
 </p>
 <p align="center"><sub><i>On a phone (and an iPad held upright) the menu moves to a tab bar at the bottom.</i></sub></p>
 
-An optional, Claude-planned **course** for each piece, on its piece page (the skills the piece
-needs, sight-reading in its style, then the piece itself), is on its way: see Phase 20 in
-[docs/ROADMAP.md](docs/ROADMAP.md).
+### The piece first: Pieces → the piece page → Play (or a course)
+
+Everything starts from a piece you want to play. Open it from **Pieces** and its page offers two
+ways in: **Play** (the whole piece in the player, always) and, quieter, **Learn it with a course**.
+
+### The course (optional)
+
+A course belongs to one piece and is a checklist on its page, in four stages:
+
+1. **Check** (about two minutes): the piece's scale, hands as the piece needs, then four bars of
+   sight-reading generated in its style. Whatever your playing already proves is left out.
+2. **Skills**: short steps for the gaps only: an arpeggio, reading a clef in the piece's range,
+   the bars where a rhythm or a leap first comes up (in *Wait*), hands together.
+3. **Sight-reading**: new passages in the piece's key, range and rhythms; done when one goes
+   cleanly (90 %) at first sight.
+4. **The piece**: the step-by-step plan (each hand, then together, then up to tempo).
+
+**Start** (later **Continue: <step>**) opens the next step in the player, set up for you (the
+exercise in *Wait*, or the right bars, hands, mode and tempo); any step opens from its row too.
+Play it at 90 % or better and the step is ticked: a *Step done* note offers **Back to the course**,
+and the player's **← Course** goes back too. When you come back from a session, the steps not
+done yet are planned again with what you just showed; steps already done never change. The
+**⋯** menu re-plans the rest or deletes the course.
+
+The course never locks anything: Play opens the whole piece at any time, any section can be
+practised as usual, and playing outside the course still counts.
+
+### Your playing
+
+Everything you play teaches the app something, Listen included: with the piano connected, each
+note of the score is matched to what you played around it (silent bars, where you were just
+listening, are ignored). Wait and Play along count too. From that the app keeps a small profile —
+reading per clef and note, leaps, rhythms, hands together, the notes you often play instead of
+the written ones — with recent playing counting most. **Settings → Your playing** lists, in plain
+words, what it has noticed (strengths and recurring mistakes). It is what the course plans from.
+It lives in `.data/skills.json` on the Mac (in the browser on the public site).
+
+### How Claude is used
+
+On the Mac, the course is planned by **Claude**: the dev server runs the Claude Code CLI
+(`claude -p`, no tools, a short brief in `course/brief.md`) with the piece's skills, your
+evidence, what the app has noticed and your recent results, and checks the course it returns
+step by step (only step types the app can play, real bar numbers, sane tempi). Planning takes
+10–15 seconds; the page says *Planning your course…* and Play keeps working meanwhile. When
+`claude` isn't installed, takes longer than a minute, or returns something that doesn't check out,
+the app's **built-in rules** plan the course instead, and the checklist says *Planned without
+Claude*. On the public site (and in `vite preview`) there is no Claude: courses are always planned
+by the rules and kept in that browser. Nothing is sent anywhere but your own Mac's `claude`.
 
 ### A practice session
 
@@ -348,7 +393,9 @@ index.html                 app shell markup (player, dialogs); the shell adds th
 src/main.js                boot: shell, player, router
 src/app/                   shell: router, navigation (Pieces · Settings), Pieces, catalog, imports, theme
 src/progress/              the progress store (events, mastery, journal, goals)
-src/exercises/ sightread/  exercise and sight-reading generators (for the coming course)
+src/exercises/ sightread/  exercise and sight-reading generators (the course's steps)
+src/course/                the course: skill profile, piece skills, evidence, steps, rules, checklist
+course/                    dev-server plugin: /__course/* (courses, skills, Claude planning via claude -p)
 src/collections/           Working on (the student's folder)
 src/curriculum/            the graded path (Beginner – Grade 5)
 src/player.js              the player: listen / practise / MIDI / settings
