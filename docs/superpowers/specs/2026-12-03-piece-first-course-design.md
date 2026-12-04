@@ -15,10 +15,12 @@ sight-read in its style, then learn the piece itself.
   and backup.
 - **Pieces** (`#/pieces`): one list, easiest → hardest (grade, then the analysed difficulty
   score within a grade). "Working on" pinned on top. Search box. Imported/your songs at the end.
-  Tapping a row opens the piece page.
+  Tapping a row opens the piece page; each row also has a ▶ that opens the whole piece in the
+  player straight away.
 - **Piece page** (`#/piece/<id>`): title, composer, grade, key, time, bars, length at tempo;
-  **Learn it** (or "Continue: <next step>") and **Play** (the player as it is today); the course
-  checklist when a course exists.
+  **Play** — the primary button: the whole piece in the player as it is today — and, secondary,
+  **Learn it with a course** (or "Continue the course: <next step>"); the course checklist when a
+  course exists.
 - **Player**: unchanged except that the course's current step can be set up in it, and a
   "Back to the course" button appears when a step was opened from a course.
 
@@ -32,6 +34,10 @@ the `/__teacher` dev-server plugin and `teacher/` CLI. Exercise, sight-reading a
 `.teacher/` is left on disk, unread.
 
 ## The course
+
+The course is optional. It never locks or gates anything: the student can play the whole piece,
+any section, at any time, with or without a course, and can leave, restart or delete a course.
+Playing the piece outside the course still counts as evidence (the course just sees the results).
 
 A course belongs to one piece and has four stages, shown as a checklist on the piece page:
 
