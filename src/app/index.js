@@ -13,6 +13,7 @@ import {mountPieces} from './pieces.js';
 import {initTheme} from './theme.js';
 import {el, icon} from './dom.js';
 import {startProgressTracking, getProgress, CHANGE_EVENT} from '../progress/store.js';
+import {startProfileTracking} from '../course/profile-store.js';
 import {installHelp} from '../help/index.js';
 import {aidsFor, isBeginnerPiece, studentIsBeginner} from '../curriculum/aids.js';
 import {startOnboarding} from '../onboarding/index.js';
@@ -42,6 +43,7 @@ export async function startApp() {
 
   const player = createPlayer(root);
   startProgressTracking();
+  startProfileTracking(); // the skill profile learns from every session (src/course/)
   const toast = createToast(shell);
   const nav = createNav(shell);
   installHelp({shell}); // "?" help overlay (before any view mounts: its key guard runs first)

@@ -176,8 +176,8 @@ optional course). Plan: `docs/superpowers/plans/2026-12-03-piece-first-course.md
 - [ ] P0 `#/piece/<id>`: title, composer, grade, key, time, bars, length at tempo; Play (primary) and "Learn it with a course"
 
 **Stage 3: learning from what you play**
-- [ ] P0 The player emits `practice:notes` in every mode (Listen included)
-- [ ] P0 Recorder: per-note outcomes; skill profile (tags, decayed counters, confusions) in `.data/skills.json`; "What the app has noticed"
+- [x] P0 The player emits `practice:notes` in every mode (Listen included); `pianoPlayer.score()` gives the loaded score
+- [x] P0 Recorder: per-note outcomes (`src/course/recorder.mjs`); skill profile (tags, decayed counters, confusions; `src/course/profile.mjs`) in `.data/skills.json` via `/__course/skills` (localStorage `piano-practice.skills` on the public site); Settings → "Your playing" lists what the app has noticed
 
 **Stage 4: the course**
 - [ ] P0 Piece skills + evidence; course steps, validation and a rules planner
