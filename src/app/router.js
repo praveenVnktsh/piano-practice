@@ -1,7 +1,6 @@
 // Hash routes (docs/ARCHITECTURE.md, "Views and routes"):
 //   #/pieces           the repertoire, easiest → hardest   (src/app/pieces.js) — the home
-//   #/piece/<id>       one piece's page (Stage 2 of the piece-first plan; until then the shell
-//                      sends it on to the player)
+//   #/piece/<id>       one piece's page: facts, Play, Working on   (src/app/piece-page.js)
 //   #/play/<id>        the player; exercise ids start with "ex:", sight-reading pieces with "sr:"
 // Every other path — #/, and the old places (#/today, #/exercises, #/progress, …) — is Pieces.
 // Routes with an id come back as {name, id}.

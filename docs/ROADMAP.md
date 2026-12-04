@@ -168,12 +168,12 @@ optional course). Plan: `docs/superpowers/plans/2026-12-03-piece-first-course.md
 
 **Stage 1: the cut + Pieces by difficulty**
 - [x] P0 Remove the teacher: panel, bar comments, "Send to teacher", composed exercises, `teacher/` CLI and the `/__teacher` plugin; backups no longer carry `.teacher/` (old backups still restore; `.teacher/` stays on disk, unread)
-- [x] P0 Menu: Pieces · Settings. Old routes (`#/`, `#/today`, `#/exercises`, `#/progress`, …) redirect to `#/pieces`; `#/play/<id>` unchanged; `#/piece/<id>` (`pieceHref`) opens the player until the piece page exists. Settings (moved out of `#player`) opens from the menu anywhere and gains Help, the introduction and backup
+- [x] P0 Menu: Pieces · Settings. Old routes (`#/`, `#/today`, `#/exercises`, `#/progress`, …) redirect to `#/pieces`; `#/play/<id>` unchanged; `#/piece/<id>` (`pieceHref`) for the piece page. Settings (moved out of `#player`) opens from the menu anywhere and gains Help, the introduction and backup
 - [x] P0 Delete Today, Exercises, Progress and the collections/setlists UI, and the trainer, sight-reading, rhythm, theory, ear, lessons and Mutopia views. Kept for the course: the exercise and sight-reading generators, the progress store/model/mastery/stats/merge, curriculum and lesson data, Working on
 - [x] P0 Pieces: one list easiest → hardest (`src/app/difficulty.mjs`), Working on first (reorder kept), search, ▶ per row to the player, the row to the piece page, Your songs (imports) last with Remove, Piano & iPad card at the foot
 
 **Stage 2: the piece page**
-- [ ] P0 `#/piece/<id>`: title, composer, grade, key, time, bars, length at tempo; Play (primary) and "Learn it with a course"
+- [x] P0 `#/piece/<id>` (`src/app/piece-page.js`, facts from `src/app/piece-facts.mjs`): title, composer, grade, key, time, bars, length at tempo, hands and ranges; Play (primary, the whole piece; the player's ← comes back here); Working on toggle. "Learn it with a course" waits hidden (with the `courseSlot` for the checklist) until Stage 4
 
 **Stage 3: learning from what you play**
 - [ ] P0 The player emits `practice:notes` in every mode (Listen included)

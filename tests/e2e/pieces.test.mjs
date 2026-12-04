@@ -1,6 +1,5 @@
 // Pieces (src/app/pieces.js): one list, easiest → hardest; ▶ opens the whole piece in the player;
-// a row opens the piece's page (#/piece/<id>, sent on to the player until the page exists); the
-// search narrows the list; "Import a score" is at hand.
+// a row opens the piece's page (#/piece/<id>, src/app/piece-page.js); the search narrows the list; "Import a score" is at hand.
 import {VIEWPORTS, waitForRoute, waitForSong} from './helpers.mjs';
 
 const SEARCH = 'piano-practice.pieces.search';
@@ -36,14 +35,13 @@ export const tests = [
       await page.click('#player-back');
       await waitForRoute(page, '#/pieces');
 
-      // The row opens the piece's page (Stage 1: the player, via #/piece/<id>).
+      // The row opens the piece's page.
       const second = await page.eval(`document.querySelectorAll('.pc-all .pc-work')[1].dataset.id`);
       const row = `.pc-work[data-id="${second}"] .pc-row`;
       assert.equal(await page.eval(`document.querySelector('${row}').getAttribute('href')`), '#/piece/' + encodeURIComponent(second));
       await page.click(row);
-      await page.waitFor(`location.hash === ${JSON.stringify('#/play/' + encodeURIComponent(second))}`, {what: 'the piece opened'});
-      await waitForSong(page);
-      assert.equal(await page.eval('window.pianoPlayer.getState().songId'), second);
+      await page.waitFor(`location.hash === ${JSON.stringify('#/piece/' + encodeURIComponent(second))}`, {what: 'the piece page'});
+      await page.waitFor(`document.querySelector('.pp[data-id="${second}"] .pp-play')`, {what: 'the piece page rendered'});
     },
   },
   {

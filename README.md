@@ -129,7 +129,7 @@ opens from Pieces and leads back with **←**.
 
 | | What it is for |
 | --- | --- |
-| **Pieces** | Your home. **Working on**, at the top, is your folder of the pieces you are practising now, in your own order (drag the grip, or ↑ ↓); tap **＋** beside any piece, or ⋯ → *Working on* in the player, to add one. Then **every piece in one list, easiest first**: by grade (Beginner to Grade 8), then by length. Each row shows the grade and how far along you are (learning, secure, polished, maintained). Tap a row to open the piece; **▶** opens the whole piece in the player straight away. Your own imports come last, under **Your songs**, each with *Remove*. **Import a score** takes MusicXML (`.musicxml`, `.xml`, `.mxl`), MEI or a MIDI file (`.mid`), which is quantised into a two-staff score (marked *unverified*; a loosely timed file opens in falling notes). A search box narrows the list by title or composer. |
+| **Pieces** | Your home. **Working on**, at the top, is your folder of the pieces you are practising now, in your own order (drag the grip, or ↑ ↓); tap **＋** beside any piece, or ⋯ → *Working on* in the player, to add one. Then **every piece in one list, easiest first**: by grade (Beginner to Grade 8), then by length. Each row shows the grade and how far along you are (learning, secure, polished, maintained). Tap a row to open the **piece page** — composer, grade, key, time, bars, how long it lasts at its tempo, which hands and their ranges, **Play** (the whole piece; ← in the player comes back to it) and the *Working on* toggle; **▶** opens the whole piece in the player straight away. Your own imports come last, under **Your songs**, each with *Remove*. **Import a score** takes MusicXML (`.musicxml`, `.xml`, `.mxl`), MEI or a MIDI file (`.mid`), which is quantised into a two-staff score (marked *unverified*; a loosely timed file opens in falling notes). A search box narrows the list by title or composer. |
 | **Settings** | The view, note names, fingering, key names, practice and sound, latency and the control key; **This device** (diagnostics, and on the Mac the piano relay and the iPad's address); **Help**; and **Your data** (backup). It opens from the menu, or from ⋯ in the player. |
 
 <p align="center">
@@ -137,9 +137,9 @@ opens from Pieces and leads back with **←**.
 </p>
 <p align="center"><sub><i>On a phone (and an iPad held upright) the menu moves to a tab bar at the bottom.</i></sub></p>
 
-A **piece page** with an optional, Claude-planned **course** for each piece (the skills the piece
-needs, sight-reading in its style, then the piece itself) is on its way: see Phase 20 in
-[docs/ROADMAP.md](docs/ROADMAP.md). Until then a row opens the piece straight in the player.
+An optional, Claude-planned **course** for each piece, on its piece page (the skills the piece
+needs, sight-reading in its style, then the piece itself), is on its way: see Phase 20 in
+[docs/ROADMAP.md](docs/ROADMAP.md).
 
 ### A practice session
 
