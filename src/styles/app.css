@@ -413,7 +413,10 @@ button.menu-row:hover > span:first-child { color: var(--brass); }
 .scrubbing .sheet, .scrubbing .highway, .scrubbing .sheet .note { cursor: grabbing; }
 .sheet .note { cursor: pointer; transition: fill 120ms, color 120ms; }
 .sheet g.label, .sheet g.labelAbbr { display: none; }
-.sheet .measure.s-out { opacity: .3; }
+/* Bars outside the section, faded by colour, not opacity: a page of music shows many of them, and an
+   opacity group each made every frame repaint them (~70 ms frames on Für Elise upright). */
+.sheet .measure.s-out { --out-ink: color-mix(in srgb, var(--ink) 30%, var(--paper-raised)); color: var(--out-ink); fill: var(--out-ink); }
+.sheet .measure.s-out g.sfing text { fill: var(--out-ink); }
 .sheet .note.s-attack, .sheet .note.s-attack *, .sheet .note.s-expected, .sheet .note.s-expected * { fill: var(--brass); color: var(--brass); }
 .sheet .note.s-held, .sheet .note.s-held * { fill: var(--ink-soft); color: var(--ink-soft); }
 .sheet .note.s-matched, .sheet .note.s-matched *, .sheet .note.s-perfect, .sheet .note.s-perfect * { fill: var(--sage); color: var(--sage); }
@@ -458,6 +461,23 @@ button.menu-row:hover > span:first-child { color: var(--brass); }
 .sheet-track.turn-back { animation: page-back 220ms var(--ease); }
 @keyframes page-fwd { from { opacity: .15; translate: 18px 0; } }
 @keyframes page-back { from { opacity: .15; translate: -18px 0; } }
+
+/* Upright iPad: a page of music (src/player.js "page mode"). Systems stacked at printed size from the
+   top of the card, the current one faintly lit; the playhead moves by transform along its system. The
+   keyboard keeps its compact height so the page gets the room. */
+#player.page-mode { --kb-h: clamp(112px, 12vh, 150px); }
+.page-mode .sheet-card { max-height: none; }
+.page-mode .sheet { align-items: flex-start; justify-content: center; overflow: hidden; }
+.page-mode .sheet::before, .page-mode .sheet::after, .page-mode .page-clef { display: none; }
+.page-mode .playhead { top: 0; bottom: auto; left: 0; height: 0; margin-left: -.75px; }
+.sys-band { position: absolute; z-index: 0; pointer-events: none; border-radius: 6px; background: color-mix(in srgb, var(--brass) 7%, transparent); }
+.sys-band[hidden] { display: none; }
+.page-mode .sheet-track svg { position: relative; }
+.page-mode .harmony { top: 0; height: 0; }
+.page-mode .sheet-track.turn-fwd { animation-name: page-up; }
+.page-mode .sheet-track.turn-back { animation-name: page-down; }
+@keyframes page-up { from { opacity: .15; translate: 0 18px; } }
+@keyframes page-down { from { opacity: .15; translate: 0 -18px; } }
 
 /* Memory check: the score and the falling notes are hidden, and so are the key prompts. */
 .memory-note {
