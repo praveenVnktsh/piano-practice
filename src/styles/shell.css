@@ -124,6 +124,8 @@ button.nav-link { width: 100%; border: 0; background: none; font: inherit; curso
 /* ───────── The shell's rows in Settings (src/app/settings-extras.js) ───────── */
 #settings .set-where { margin: 4px 0 6px; font-size: 13px; line-height: 1.4; color: var(--ink-soft); }
 #settings .set-backup .bk-msg:empty { display: none; }
+#settings .set-noticed .set-note { margin: 4px 0 2px; font-size: 13px; line-height: 1.4; color: var(--ink-soft); }
+#settings .set-noticed ul { margin: 0 0 6px; padding-left: 18px; font-size: 14px; line-height: 1.5; }
 
 /* ───────── Main-area views ───────── */
 .shell > .view-host {
