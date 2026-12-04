@@ -11,9 +11,9 @@ export const tests = [
       const page = await open(VIEWPORTS.desktop);
       await page.goto(base + '#/pieces');
       await waitForRoute(page, '#/pieces');
-      await page.waitFor(`document.querySelector('.pc-link')`, {what: 'a piece in the list'});
+      await page.waitFor(`document.querySelector('.pc-row')`, {what: 'a piece in the list'});
       const id = await page.eval(`document.querySelector('.pc-work').dataset.id`);
-      await page.click('.pc-link');
+      await page.click('.pc-row');
       await waitForRoute(page, '#/play/');
       await waitForSong(page);
       assert.equal((await state(page)).songId, id);

@@ -20,8 +20,8 @@ export const tests = Object.entries(VIEWPORTS).map(([label, viewport]) => ({
     // Settings opens from the menu over Pieces, with its own rows and the shell's (help, backup).
     await page.click('.nav-settings');
     await page.waitFor(`!document.getElementById('settings').hidden`, {what: 'Settings open over Pieces'});
-    assert.ok(await page.eval(`!!document.querySelector('#settings [data-sound]') && !!document.querySelector('#settings #diag-open') && !!document.querySelector('#settings .bk')`),
-      'sound, diagnostics and backup rows are in Settings');
+    await page.waitFor(`!!document.querySelector('#settings [data-sound]') && !!document.querySelector('#settings #diag-open') && !!document.querySelector('#settings .bk')`,
+      {what: 'sound, diagnostics and backup rows in Settings'});
     await check('#/pieces + Settings');
     await page.click('#settings-close');
     await page.waitFor(`document.getElementById('settings').hidden`, {what: 'Settings closed'});

@@ -22,7 +22,7 @@ export const tests = [
       // Settings → Your data: the backup takes this browser's practice to the Mac.
       await page.click('.nav-settings');
       await page.waitFor(`/kept in this browser/.test(document.querySelector('#settings .set-where')?.textContent || '')`, {what: 'the quiet line in Settings'});
-      assert.match(await page.eval(`document.querySelector('.bk-title').textContent`), /Take this progress to your Mac/);
+      await page.waitFor(`/Take this progress to your Mac/.test(document.querySelector('#settings .bk-title')?.textContent || '')`, {what: 'the backup row'});
       await page.click('#settings-close');
       const song = catalog.songs.find(s => s.id === 'ode-to-joy') || catalog.songs[0];
       await page.eval(`location.hash = '#/play/${encodeURIComponent(song.id)}', true`);

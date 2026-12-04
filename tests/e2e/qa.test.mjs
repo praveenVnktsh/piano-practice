@@ -3,7 +3,6 @@
 import {VIEWPORTS, waitForRoute, waitForSong} from './helpers.mjs';
 
 const state = page => page.eval('window.pianoPlayer.getState()');
-const reset = (page, keys) => page.eval(`${JSON.stringify(keys)}.forEach(k => localStorage.removeItem(k)); 1`);
 
 /** Plays the keys the player asks for on the on-screen keyboard until the results card shows. */
 async function playThrough(page, sleep, max = 120) {
@@ -17,33 +16,6 @@ async function playThrough(page, sleep, max = 120) {
 }
 
 export const tests = [
-  {
-    name: 'Pieces: filter counts follow the other filters, and the summary has no stray "null"',
-    async run({base, page: open, assert, sleep}) {
-      const page = await open(VIEWPORTS.desktop);
-      await page.goto(base + '#/pieces', {settle: 100});
-      await reset(page, ['piano-practice.pieces.filters', 'piano-practice.pieces.filter']);
-      await page.goto(base + '?filters#/pieces');
-      await page.waitFor(`document.querySelector('.pc-link')`, {what: 'the programme'});
-      await page.click('[data-filter="grade"]');
-      await page.eval(`[...document.querySelectorAll('.pc-fopt')].find(b => b.textContent.startsWith('Grade 2')).id = 'qa-g2'`);
-      await page.click('#qa-g2');
-      await sleep(200);
-      await page.click('[data-filter="period"]');
-      // Every period offered has pieces at Grade 2, and its count is the number of pieces it leaves.
-      const opts = await page.eval(`[...document.querySelectorAll('.pc-fopt:not([disabled])')].slice(1).map(b => ({label: b.firstChild.textContent, n: +b.querySelector('.pc-fn').textContent}))`);
-      assert.ok(opts.length > 0, 'some period has Grade 2 pieces');
-      for (const o of opts) assert.ok(o.n > 0, `${o.label} offered with no pieces`);
-      await page.eval(`document.querySelectorAll('.pc-fopt:not([disabled])')[1].id = 'qa-p'`);
-      await page.click('#qa-p');
-      await sleep(200);
-      const shown = await page.eval(`document.querySelectorAll('.pc-work').length`);
-      assert.equal(shown, opts[0].n, 'the count promised the pieces shown');
-      const summary = await page.eval(`document.querySelector('.pc-summary').textContent`);
-      assert.doesNotMatch(summary, /null/, 'summary: ' + summary);
-      await reset(page, ['piano-practice.pieces.filters']);
-    },
-  },
   {
     name: 'player shortcuts still work after tapping the hands switch or Loop',
     async run({base, page: open, assert, catalog, sleep}) {

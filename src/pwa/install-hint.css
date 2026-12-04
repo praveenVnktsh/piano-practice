@@ -1,4 +1,4 @@
-/* "Add to Home Screen" line on the public site (src/pwa/install-hint.js): quiet, at the foot of Today. */
+/* "Add to Home Screen" line on the public site (src/pwa/install-hint.js): quiet, at the foot of Pieces. */
 .a2hs {
   display: flex; align-items: center; gap: 12px;
   max-width: 720px; margin: 24px auto 8px; padding: 10px 8px 10px 16px;

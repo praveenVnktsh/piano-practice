@@ -2,7 +2,6 @@
 // introduction, and backup of everything the app keeps (src/pwa/backup.js). Settings opens from
 // the navigation, so these are reachable from Pieces as well as from the player.
 //   mountSettingsExtras(settings) → {destroy()} | null
-import {mountBackupControls} from '../pwa/backup.js';
 import {openHelp} from '../help/index.js';
 import {openOnboarding} from '../onboarding/index.js';
 import {progressWhere} from '../progress/store.js';
@@ -22,7 +21,10 @@ export function mountSettingsExtras(settings) {
       el('button', {type: 'button', class: 'link-btn', 'aria-haspopup': 'dialog', text: 'Show again…', onclick: () => openOnboarding()})));
   const data = el('section', {class: 'set-group set-extras set-data'},
     el('h3', {class: 'set-heading', text: 'Your data'}));
-  mountBackupControls(data);
+  // Loaded lazily, like window.pianoPWA.backup() (src/pwa/index.js).
+  const bkHost = el('div', {class: 'set-backup'});
+  data.append(bkHost);
+  import('../pwa/backup.js').then(m => m.mountBackupControls(bkHost)).catch(e => console.warn('Backup unavailable:', e));
   data.append(where);
   const anchor = settings.querySelector('.shortcuts');
   const card = settings.querySelector('.settings-card') || settings;
