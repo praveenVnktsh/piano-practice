@@ -250,7 +250,7 @@ describe('playerMusicality and compactMusicality', () => {
   it('clips phrases to the section', () => {
     expect(clipPhrases([{first: 0, last: 3}, {first: 4, last: 7}, {first: 8, last: 9}], 2, 5)).toEqual([{first: 2, last: 3}, {first: 4, last: 5}]);
   });
-  it('prints one line per measure for the teacher', () => {
+  it('prints one line per measure', () => {
     const lines = musicalityLines(compactMusicality(playerMusicality({played, song, phrases: [{first: 0, last: 3}], section: [0, 3], songId: 'x', perf: true})));
     expect(lines[0]).toMatch(/^Phrasing: \d+\/100 \(bars 1–4 \d+\)/);
     expect(lines[1]).toMatch(/^Tempo feel: steady · ♩ ≈ 120/);

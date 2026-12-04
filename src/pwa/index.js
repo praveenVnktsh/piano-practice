@@ -2,7 +2,7 @@
 //   • keeps the screen awake while practising (wakelock.js)
 //   • registers the offline cache (sw-register.js; production builds, or ?sw=1 in dev)
 //   • keeps <meta name="theme-color"> (status bar, splash) in step with the Paper / Concert hall theme
-// window.pianoPWA = {wakeLock, holdAwake, backup()} for other modules, the teacher and the e2e tests
+// window.pianoPWA = {wakeLock, holdAwake, backup()} for other modules and the e2e tests
 // (backup() lazily loads src/pwa/backup.js: {exportBackup, restoreBackup, mountBackupControls, …}).
 import {holdAwake, startWakeLock} from './wakelock.js';
 import {registerServiceWorker} from './sw-register.js';

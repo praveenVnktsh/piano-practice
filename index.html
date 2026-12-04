@@ -137,8 +137,7 @@
             </div>
           </div>
           <div class="menu-group" id="collect-group">
-            <button class="menu-row wo-row" id="working-btn" type="button" aria-pressed="false" title="Keep this piece in your Working on folder (Pieces, and Today’s “your piece”)"><span>Working on</span><span class="wo-mark" aria-hidden="true"></span></button>
-            <button class="menu-row" id="collect-btn" type="button" aria-haspopup="dialog" aria-expanded="false"><span>Add to a collection…</span></button>
+            <button class="menu-row wo-row" id="working-btn" type="button" aria-pressed="false" title="Keep this piece in your Working on folder, at the top of Pieces"><span>Working on</span><span class="wo-mark" aria-hidden="true"></span></button>
           </div>
           <div class="menu-group">
             <button class="menu-row" id="fullscreen-btn" type="button"><span>Full screen</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
@@ -272,92 +271,6 @@
   </footer>
   <p class="sr-only" id="um-midi-last" aria-live="polite"></p>
 
-  <!-- ───────── Settings ───────── -->
-  <div class="modal" id="settings" hidden>
-    <div class="modal-card settings-card" role="dialog" aria-modal="true" aria-labelledby="settings-title">
-      <div class="settings-head">
-        <h2 id="settings-title">Settings</h2>
-        <button class="close-btn" id="settings-close" type="button" aria-label="Close settings">
-          <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>
-        </button>
-      </div>
-
-      <section class="set-group">
-        <h3 class="set-heading">The stage</h3>
-        <div class="choice-grid" role="radiogroup" aria-label="View">
-          <label class="choice">
-            <input type="radio" name="view" value="sheet">
-            <span class="choice-art sheet-art"><i></i><i></i><i></i><i></i><i></i><em></em><em></em><em></em><b></b></span>
-            <span class="choice-name">Notation</span>
-            <span class="choice-sub">Read the score as engraved</span>
-          </label>
-          <label class="choice">
-            <input type="radio" name="view" value="falling">
-            <span class="choice-art falling-art"><i></i><i></i><i></i><i></i><b></b></span>
-            <span class="choice-name">Falling notes</span>
-            <span class="choice-sub">Notes descend onto the keys</span>
-          </label>
-          <label class="choice">
-            <input type="radio" name="view" value="pages">
-            <span class="choice-art pages-art"><i></i><i></i><i></i><i></i><i></i><em></em><em></em><b></b></span>
-            <span class="choice-name">Pages</span>
-            <span class="choice-sub">A page at a time, turned for you</span>
-          </label>
-        </div>
-        <div class="set-row">
-          <span>Playhead</span>
-          <span class="fine-seg" role="radiogroup" aria-label="Score playhead">
-            <label><input type="radio" name="playhead" value="center"><span>Centre</span></label>
-            <label><input type="radio" name="playhead" value="left"><span>Left · read ahead</span></label>
-          </span>
-        </div>
-        <label class="set-row pop-toggle"><span>Note names inside the notes <small>N</small></span><input type="checkbox" id="set-names"><i></i></label>
-        <label class="set-row pop-toggle"><span>Larger notes <small>bigger noteheads, easier to read</small></span><input type="checkbox" id="set-large"><i></i></label>
-        <label class="set-row pop-toggle" title="Where the score prints no fingering, a suggestion is shown in small grey italics. Printed fingering always comes first."><span>Fingering numbers <small>printed, or <em class="sfing-key">suggested</em> where there are none</small></span><input type="checkbox" id="set-fing" checked><i></i></label>
-        <label class="set-row pop-toggle"><span>Colour notes by hand <small class="hand-key"><b class="rh">right</b> · <b class="lh">left</b></small></span><input type="checkbox" id="set-hands"><i></i></label>
-      </section>
-
-      <section class="set-group">
-        <h3 class="set-heading">The keyboard</h3>
-        <div class="set-row">
-          <span>Key names</span>
-          <span class="fine-seg" role="radiogroup" aria-label="Key names">
-            <label><input type="radio" name="labels" value="none"><span>None</span></label>
-            <label><input type="radio" name="labels" value="c"><span>C only</span></label>
-            <label><input type="radio" name="labels" value="all"><span>All</span></label>
-          </span>
-        </div>
-      </section>
-
-      <section class="set-group">
-        <h3 class="set-heading">Practice &amp; sound</h3>
-        <label class="set-row pop-toggle"><span>Loop the selected section <small>L</small></span><input type="checkbox" id="set-loop"><i></i></label>
-        <label class="set-row pop-toggle"><span>Sustain pedal when listening</span><input type="checkbox" id="set-pedal"><i></i></label>
-        <label class="set-row pop-toggle"><span>Metronome in Listen and Play along <small>K</small></span><input type="checkbox" id="set-metro"><i></i></label>
-        <label class="set-row pop-toggle"><span>Also click in Wait mode</span><input type="checkbox" id="set-metro-wait"><i></i></label>
-        <label class="set-row range-row"><span>Click volume</span><input type="range" id="set-metro-vol" min="0" max="100" value="60" aria-label="Metronome volume"></label>
-        <div class="set-row">
-          <span>Input latency <small id="lat-value">0 ms</small></span>
-          <button class="link-btn" id="lat-calibrate" type="button">Calibrate…</button>
-        </div>
-        <div class="set-row">
-          <span>Control key on your piano <small id="ctl-note">starts practising, restarts the pass, accepts a loop offer</small></span>
-          <span class="ctl-pick"><span id="ctl-key">C8</span> · <button class="link-btn" id="ctl-change" type="button">Change…</button></span>
-        </div>
-        <div class="lat-panel" id="lat-panel" hidden>
-          <p class="lat-text" id="lat-text">Tap a key (or the pad) with each click.</p>
-          <div class="lat-row">
-            <button class="lat-pad" id="lat-pad" type="button">Tap</button>
-            <div class="lat-dots" id="lat-dots" aria-hidden="true"></div>
-          </div>
-          <div class="lat-actions"><button class="link-btn" id="lat-again" type="button">Again</button><button class="link-btn" id="lat-reset" type="button">Reset to 0</button><button class="link-btn" id="lat-done" type="button">Done</button></div>
-        </div>
-      </section>
-
-      <p class="shortcuts"><span class="label-caps">Shortcuts</span> Space play/pause · P practise · R record · L loop · H hands · K metronome · M sound · N note names · +/− zoom · ←/→ note · Shift+←/→ bar · Pages view: ←/→ or PageUp/PageDown (page-turner pedals) turn the page</p>
-    </div>
-  </div>
-
   <!-- ───────── Results: a programme note ───────── -->
   <div class="modal" id="um-complete" hidden>
     <div class="modal-card note-card" role="dialog" aria-modal="true" aria-labelledby="complete-title">
@@ -388,6 +301,93 @@
   <div class="rec-review" id="rec-review" hidden></div>
 </div><!-- /#player -->
 </div><!-- /.shell -->
+
+<!-- ───────── Settings: outside #player so it opens from Pieces too (src/player.js wires it) ───────── -->
+<div class="modal" id="settings" hidden>
+  <div class="modal-card settings-card" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div class="settings-head">
+      <h2 id="settings-title">Settings</h2>
+      <button class="close-btn" id="settings-close" type="button" aria-label="Close settings">
+        <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+
+    <section class="set-group">
+      <h3 class="set-heading">The stage</h3>
+      <div class="choice-grid" role="radiogroup" aria-label="View">
+        <label class="choice">
+          <input type="radio" name="view" value="sheet">
+          <span class="choice-art sheet-art"><i></i><i></i><i></i><i></i><i></i><em></em><em></em><em></em><b></b></span>
+          <span class="choice-name">Notation</span>
+          <span class="choice-sub">Read the score as engraved</span>
+        </label>
+        <label class="choice">
+          <input type="radio" name="view" value="falling">
+          <span class="choice-art falling-art"><i></i><i></i><i></i><i></i><b></b></span>
+          <span class="choice-name">Falling notes</span>
+          <span class="choice-sub">Notes descend onto the keys</span>
+        </label>
+        <label class="choice">
+          <input type="radio" name="view" value="pages">
+          <span class="choice-art pages-art"><i></i><i></i><i></i><i></i><i></i><em></em><em></em><b></b></span>
+          <span class="choice-name">Pages</span>
+          <span class="choice-sub">A page at a time, turned for you</span>
+        </label>
+      </div>
+      <div class="set-row">
+        <span>Playhead</span>
+        <span class="fine-seg" role="radiogroup" aria-label="Score playhead">
+          <label><input type="radio" name="playhead" value="center"><span>Centre</span></label>
+          <label><input type="radio" name="playhead" value="left"><span>Left · read ahead</span></label>
+        </span>
+      </div>
+      <label class="set-row pop-toggle"><span>Note names inside the notes <small>N</small></span><input type="checkbox" id="set-names"><i></i></label>
+      <label class="set-row pop-toggle"><span>Larger notes <small>bigger noteheads, easier to read</small></span><input type="checkbox" id="set-large"><i></i></label>
+      <label class="set-row pop-toggle" title="Where the score prints no fingering, a suggestion is shown in small grey italics. Printed fingering always comes first."><span>Fingering numbers <small>printed, or <em class="sfing-key">suggested</em> where there are none</small></span><input type="checkbox" id="set-fing" checked><i></i></label>
+      <label class="set-row pop-toggle"><span>Colour notes by hand <small class="hand-key"><b class="rh">right</b> · <b class="lh">left</b></small></span><input type="checkbox" id="set-hands"><i></i></label>
+    </section>
+
+    <section class="set-group">
+      <h3 class="set-heading">The keyboard</h3>
+      <div class="set-row">
+        <span>Key names</span>
+        <span class="fine-seg" role="radiogroup" aria-label="Key names">
+          <label><input type="radio" name="labels" value="none"><span>None</span></label>
+          <label><input type="radio" name="labels" value="c"><span>C only</span></label>
+          <label><input type="radio" name="labels" value="all"><span>All</span></label>
+        </span>
+      </div>
+    </section>
+
+    <section class="set-group">
+      <h3 class="set-heading">Practice &amp; sound</h3>
+      <label class="set-row pop-toggle"><span>Loop the selected section <small>L</small></span><input type="checkbox" id="set-loop"><i></i></label>
+      <label class="set-row pop-toggle"><span>Sustain pedal when listening</span><input type="checkbox" id="set-pedal"><i></i></label>
+      <label class="set-row pop-toggle"><span>Metronome in Listen and Play along <small>K</small></span><input type="checkbox" id="set-metro"><i></i></label>
+      <label class="set-row pop-toggle"><span>Also click in Wait mode</span><input type="checkbox" id="set-metro-wait"><i></i></label>
+      <label class="set-row range-row"><span>Click volume</span><input type="range" id="set-metro-vol" min="0" max="100" value="60" aria-label="Metronome volume"></label>
+      <div class="set-row">
+        <span>Input latency <small id="lat-value">0 ms</small></span>
+        <button class="link-btn" id="lat-calibrate" type="button">Calibrate…</button>
+      </div>
+      <div class="set-row">
+        <span>Control key on your piano <small id="ctl-note">starts practising, restarts the pass, accepts a loop offer</small></span>
+        <span class="ctl-pick"><span id="ctl-key">C8</span> · <button class="link-btn" id="ctl-change" type="button">Change…</button></span>
+      </div>
+      <div class="lat-panel" id="lat-panel" hidden>
+        <p class="lat-text" id="lat-text">Tap a key (or the pad) with each click.</p>
+        <div class="lat-row">
+          <button class="lat-pad" id="lat-pad" type="button">Tap</button>
+          <div class="lat-dots" id="lat-dots" aria-hidden="true"></div>
+        </div>
+        <div class="lat-actions"><button class="link-btn" id="lat-again" type="button">Again</button><button class="link-btn" id="lat-reset" type="button">Reset to 0</button><button class="link-btn" id="lat-done" type="button">Done</button></div>
+      </div>
+    </section>
+
+    <p class="shortcuts"><span class="label-caps">Shortcuts</span> Space play/pause · P practise · R record · L loop · H hands · K metronome · M sound · N note names · +/− zoom · ←/→ note · Shift+←/→ bar · Pages view: ←/→ or PageUp/PageDown (page-turner pedals) turn the page</p>
+  </div>
+</div>
+
 
 <!-- ───────── Import dialog (src/app/import-dialog.js) ───────── -->
 <dialog id="import-dialog" class="dlg" aria-labelledby="import-title">

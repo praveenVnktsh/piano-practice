@@ -233,7 +233,7 @@ export function planProgress(steps, done) {
 export const stepTitle = step => (!step ? '' : step.kind === 'through' ? `Same as passage ${step.same + 1} · ${step.label}`
   : step.passages > 1 && step.kind !== 'whole' ? `Passage ${step.passage + 1} of ${step.passages} · ${step.label}` : step.label);
 
-/** One line for Today and the player: "Phrase 2 of 5 · Bars 5–8 — Left hand alone". */
+/** One line for the player: "Phrase 2 of 5 · Bars 5–8 — Left hand alone". */
 export const stepText = step => (step ? `${step.label} · ${step.detail}` : '');
 
 /**

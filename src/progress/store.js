@@ -162,8 +162,6 @@ export function startProgressTracking() {
   scheduleFlush(300); // sync anything recorded while the server was unavailable
   setMasteryDoc(loadLocal());
   getProgress().catch(() => {}); // fills the mastery cache (barStats) with the server's history
-  // "How did it go?" after a practice sitting of 3+ minutes (never nagging; see journal-prompt.js).
-  if (typeof document !== 'undefined' && document.body) import('./journal-prompt.js').then(m => m.startJournalPrompt()).catch(() => {});
 }
 
 /**

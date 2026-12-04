@@ -1,6 +1,6 @@
 // Learn a piece, guided (Phase 12): the first-look card before the first play, the step-by-step
-// plan with its one "Next step" button, steps ticked off by practice:result, Today showing the
-// current step, and the fingering toggle.
+// plan with its one "Next step" button, steps ticked off by practice:result, the step kept when
+// the piece is reopened, and the fingering toggle.
 import {VIEWPORTS, overflow, waitForRoute, waitForSong} from './helpers.mjs';
 
 const state = page => page.eval('window.pianoPlayer.getState()');
@@ -23,8 +23,8 @@ export const tests = [
       assert.equal(await page.eval(`!!document.querySelector('#player .first-look')`), false);
       await page.click('#um-play');
       // Reopen the piece: no card.
-      await page.goto(base + '#/today');
-      await waitForRoute(page, '#/today');
+      await page.goto(base + '#/pieces');
+      await waitForRoute(page, '#/pieces');
       await page.goto(base + '#/play/' + encodeURIComponent(song.id));
       await waitForSong(page);
       await new Promise(r => setTimeout(r, 800));
@@ -32,13 +32,13 @@ export const tests = [
     },
   },
   {
-    name: 'learn step by step: Next step sets the step up, a good result ticks it off, Today shows the step',
+    name: 'learn step by step: Next step sets the step up, a good result ticks it off, the step is kept',
     async run({base, page: open, assert, catalog}) {
       const page = await open(VIEWPORTS.desktop);
       const song = catalog.songs.find(s => s.id === 'ode-to-joy') || catalog.songs[0];
       // The browser profile is shared between tests: start this piece afresh.
-      await page.goto(base + '#/today');
-      await waitForRoute(page, '#/today');
+      await page.goto(base + '#/pieces');
+      await waitForRoute(page, '#/pieces');
       await page.eval(`localStorage.removeItem('piano-practice:song:' + ${JSON.stringify(song.id)}); localStorage.removeItem('piano-practice.progress.local'); 1`);
       await page.goto(base + '#/play/' + encodeURIComponent(song.id));
       await waitForSong(page);
@@ -82,12 +82,13 @@ export const tests = [
       assert.match(await page.eval(`document.getElementById('learn-next').textContent`), /Next step.*Hands together/);
       assert.match(await page.eval(`document.getElementById('um-practice-status').textContent`), /Step done/);
       await page.eval(`window.pianoPlayer.setLoop(false); 1`);
-      // Today shows the current step for this piece.
-      await page.goto(base + '#/today');
-      await waitForRoute(page, '#/today');
-      await page.waitFor(`[...document.querySelectorAll('.td-card')].some(c => /step by step/i.test(c.textContent) && /Hands together/.test(c.textContent))`, {what: 'Today shows the plan step'});
-      const btn = await page.eval(`[...document.querySelectorAll('.td-card')].find(c => /step by step/i.test(c.textContent)).querySelector('.td-action').textContent`);
-      assert.equal(btn, 'Next step');
+      // Back to Pieces and into the piece again: the plan is still on its current step.
+      await page.goto(base + '#/pieces');
+      await waitForRoute(page, '#/pieces');
+      assert.deepEqual(await overflow(page), []);
+      await page.goto(base + '#/play/' + encodeURIComponent(song.id));
+      await waitForSong(page);
+      await page.waitFor(`/Hands together/.test(document.getElementById('learn-next').textContent)`, {what: 'the plan step kept'});
       assert.deepEqual(await overflow(page), []);
     },
   },

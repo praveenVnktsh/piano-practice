@@ -1,4 +1,4 @@
-// Recordings on the Mac's disk (dev server + teacher CLI). One JSON file per take:
+// Recordings on the Mac's disk (dev server). One JSON file per take:
 //   <dir>/<songDir>/<takeId>.json        (songDir: the song id, made path-safe by songDir())
 //   <dir>/_exams/<examId>.json           mock-exam results sheets
 // <dir> is .data/recordings (gitignored), or RECORDINGS_DIR. Writes are atomic (temp file +

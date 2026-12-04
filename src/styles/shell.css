@@ -58,6 +58,8 @@ svg.ln-icon { width: 24px; height: 24px; fill: none; stroke: currentColor; strok
   transition: height var(--dur) var(--ease);
 }
 .nav-link[aria-current="page"]::before { height: 34px; }
+/* Settings is a button (it opens the settings sheet), dressed like the links. */
+button.nav-link { width: 100%; border: 0; background: none; font: inherit; cursor: pointer; }
 
 .nav-foot { margin-top: auto; display: grid; justify-items: center; padding: 0 8px; }
 .nav-theme {
@@ -98,7 +100,7 @@ svg.ln-icon { width: 24px; height: 24px; fill: none; stroke: currentColor; strok
     box-shadow: 0 -8px 24px -18px rgba(40, 30, 15, .35);
   }
   .nav-mark, .nav-foot { display: none; }
-  .nav-links { flex: 1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; }
+  .nav-links { flex: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; }
   .nav-link { min-height: 60px; gap: 4px; padding: 6px 2px; }
   .nav-link .nav-icon { width: 23px; height: 23px; }
   .nav-label { font-size: 12.5px; }
@@ -118,6 +120,10 @@ svg.ln-icon { width: 24px; height: 24px; fill: none; stroke: currentColor; strok
 #player .back-btn:focus-visible { outline: 2px solid var(--brass); outline-offset: 0; }
 #player .back-btn svg.ln-icon { width: 22px; height: 22px; }
 @media (max-width: 600px) { #player .back-btn .back-label { display: none; } #player .back-btn { padding: 0; justify-content: center; } }
+
+/* ───────── The shell's rows in Settings (src/app/settings-extras.js) ───────── */
+#settings .set-where { margin: 4px 0 6px; font-size: 13px; line-height: 1.4; color: var(--ink-soft); }
+#settings .set-backup .bk-msg:empty { display: none; }
 
 /* ───────── Main-area views ───────── */
 .shell > .view-host {

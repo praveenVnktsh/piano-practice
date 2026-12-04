@@ -6,7 +6,6 @@ import {Readable} from 'node:stream';
 import {recordingsHandler} from '../recordings/plugin.js';
 import {listTakes, readTake, saveTake} from '../recordings/store.js';
 import {newId, songDir, songIdFromDir, validateExam, validateTake, MAX_NOTES} from '../src/record/take.mjs';
-import {main} from '../teacher/cli.js';
 
 let dir;
 beforeEach(() => { dir = mkdtempSync(join(tmpdir(), 'pp-rec-')); });
@@ -130,22 +129,5 @@ describe('recordings endpoints', () => {
     expect(JSON.parse(readFileSync(join(dir, '_exams', 'exam000001.json'), 'utf8')).band).toBe('Distinction');
     expect(listTakes(dir)).toEqual([]); // exam sheets are not takes
     expect((await call(h, 'DELETE', '/exams/exam000001')).status).toBe(200);
-  });
-});
-
-describe('teacher CLI: recordings and review', () => {
-  it('lists takes and prints a review', () => {
-    saveTake(dir, take());
-    const out = [], err = [];
-    expect(main(['recordings'], dir, s => out.push(s), s => err.push(s), {recordingsDir: dir})).toBe(0);
-    expect(out.join('\n')).toMatch(/take000001 · .* Für Elise \[fur-elise\].*not compared yet/);
-    out.length = 0;
-    expect(main(['recordings', 'nope'], dir, s => out.push(s), s => err.push(s), {recordingsDir: dir})).toBe(0);
-    expect(out.join('\n')).toMatch(/No recordings of nope/);
-    out.length = 0;
-    expect(main(['review', 'take000001'], dir, s => out.push(s), s => err.push(s), {recordingsDir: dir})).toBe(0);
-    expect(out.join('\n')).toMatch(/Not compared with the score yet/);
-    expect(main(['review', 'take000099'], dir, s => out.push(s), s => err.push(s), {recordingsDir: dir})).toBe(1);
-    expect(err.join('\n')).toMatch(/no take take000099/);
   });
 });

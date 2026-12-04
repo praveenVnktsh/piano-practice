@@ -1,7 +1,7 @@
 // One WebAssembly module shared by every toolkit; each caller gets its own
 // toolkit (the player keeps one for every song it loads; see song.js).
 // The engine (≈7 MB) is imported on first use, in its own chunk, so it never holds up
-// the first paint of the app: Today, Pieces and the drills don't need it.
+// the first paint of the app: Pieces doesn't need it.
 let vendor, modulePromise;
 const loadVendor = () => vendor ??= Promise.all([import('./vendor/verovio-module.mjs'), import('./vendor/verovio.mjs')]);
 export const verovioModule = () => modulePromise ??= loadVendor().then(([m]) => m.default());

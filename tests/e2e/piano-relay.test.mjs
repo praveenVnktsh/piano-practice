@@ -1,6 +1,6 @@
 // The piano relay around the app (src/relay/). vite preview has no dev server, so the relay itself
 // can't run here (tests/bridge.test.js runs it against fakes); this checks what the preview can:
-// the iPad's "No piano?" line, the player connecting when Today's card was granted MIDI, and that
+// the iPad's "No piano?" line, the player connecting when the Piano & iPad card was granted MIDI, and that
 // the Mac-only "Piano & iPad" card stays away from a built copy.
 import {VIEWPORTS, waitForRoute, waitForSong} from './helpers.mjs';
 
@@ -44,8 +44,8 @@ export const tests = [
     async run({base, page: open, assert, catalog, sleep}) {
       const page = await open(VIEWPORTS.desktop);
       await page.send('Page.addScriptToEvaluateOnNewDocument', {source: FAKE_MIDI});
-      await page.goto(base + '#/today');
-      await waitForRoute(page, '#/today');
+      await page.goto(base + '#/pieces');
+      await waitForRoute(page, '#/pieces');
       await sleep(300);
       assert.equal(await page.eval(`[...document.querySelectorAll('.ipl')].filter(e => !e.hidden).length`), 0, 'the Piano & iPad card is for the Mac dev server only');
       assert.equal(await page.eval(`document.querySelectorAll('.piano-hint:not([hidden])').length`), 0, 'no hint where Web MIDI works');

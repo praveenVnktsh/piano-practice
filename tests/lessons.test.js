@@ -1,14 +1,11 @@
 // @vitest-environment jsdom
 // First lessons for the absolute beginner (src/lessons/): checking logic, task generation,
-// illustrations, the view end to end, and the beginner score aids (src/curriculum/aids.js).
-import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
+// and the beginner score aids (src/curriculum/aids.js).
+import {describe, expect, it} from 'vitest';
 import {
   LESSONS, PASS, blackGroup, fingerNote, lessonBests, lessonById, lessonOfLevel, lessonTasks, noteName, score, startTask, step, targets, toPitch, tuneExample,
 } from '../src/lessons/lessons.js';
-import {art, handsSvg, keyboardSvg} from '../src/lessons/art.js';
 import {engrave} from '../src/theory/engrave.js';
-import {mountLesson, mountLessons, loadLessons, STORE_KEY} from '../src/lessons/view.js';
-import {parseRoute} from '../src/app/router.js';
 import {aidsFor, isBeginnerPiece, studentIsBeginner} from '../src/curriculum/aids.js';
 import {curriculum} from '../src/curriculum/levels.js';
 import {appendEvents, emptyDoc, sanitizeEvent, skillOf, isSkillLevel} from '../src/progress/model.js';
@@ -146,30 +143,6 @@ describe('the lessons', () => {
   });
 });
 
-describe('illustrations', () => {
-  it('every art id draws, with colours only from classes (tokens in lessons.css)', () => {
-    const ids = ['groups', 'cde', 'middle-c', 'posture', 'hand-shape', 'hands', 'c-position', 'middle-c-position', 'group-2', 'group-3', 'hand-r', 'hand-l'];
-    for (const id of ids) {
-      const svg = art(id);
-      expect(svg, id).toMatch(/^<svg[^>]*class="la-art/);
-      expect(svg, id).not.toMatch(/#[0-9a-f]{3,6}\b|rgba?\(|fill="[a-z]|stroke="[a-z]/i);
-      expect(svg, id).toContain('aria-hidden="true"');
-    }
-    for (const l of LESSONS) for (const c of l.cards) if (c.art) expect(art(c.art), c.art).not.toBe('');
-    expect(art('nothing')).toBe('');
-  });
-  it('keyboards mark keys; hands number the fingers', () => {
-    const kb = keyboardSvg({lo: 60, hi: 64, marks: {60: 'on'}, labels: {60: 'C'}, fingers: {60: 1}});
-    expect(kb.match(/la-white/g)).toHaveLength(3);
-    expect(kb.match(/la-black/g)).toHaveLength(2);
-    expect(kb).toContain('is-on');
-    expect(kb).toContain('>C<');
-    const h = handsSvg({hands: ['r'], on: {hand: 'r', finger: 3}});
-    for (const n of [1, 2, 3, 4, 5]) expect(h).toContain(`>${n}</text>`);
-    expect(h.match(/la-digit is-on/g)).toHaveLength(1);
-  });
-});
-
 describe('progress: lesson results are their own skill', () => {
   it('lesson:<id> levels count as practice but stay out of note reading', () => {
     expect(skillOf('lesson:middle-c')).toEqual({skill: 'lesson', id: 'middle-c'});
@@ -203,85 +176,5 @@ describe('beginner score aids', () => {
     expect(aidsFor({id: 'hot-cross-buns', grade: 0}, {beginner: true})).toEqual({names: true, large: true});
     expect(aidsFor({id: 'hot-cross-buns', grade: 0}, {beginner: false})).toBeNull();
     expect(aidsFor({id: 'minuet-in-g', grade: 1}, {beginner: true})).toBeNull();
-  });
-});
-
-describe('routes', () => {
-  it('the lessons live under Exercises', () => {
-    expect(parseRoute('#/exercises/lessons')).toEqual({name: 'lessons'});
-    expect(parseRoute('#/exercises/lessons/middle-c')).toEqual({name: 'lesson', arg: 'middle-c'});
-    expect(parseRoute('#/exercises/lessons/Bad Id')).toEqual({name: 'today'});
-  });
-});
-
-describe('the lessons view', () => {
-  let results, view;
-  const onResult = e => results.push(e.detail);
-  const note = n => window.dispatchEvent(new CustomEvent('piano:note', {detail: {note: n, velocity: 80, source: 'midi', time: performance.now()}}));
-  const click = el => el.dispatchEvent(new MouseEvent('click', {bubbles: true}));
-  beforeEach(() => {
-    const data = new Map();
-    vi.stubGlobal('localStorage', {getItem: k => (data.has(k) ? data.get(k) : null), setItem: (k, v) => data.set(k, String(v)), removeItem: k => data.delete(k), clear: () => data.clear()});
-    results = [];
-    window.addEventListener('trainer:result', onResult);
-  });
-  afterEach(() => {
-    view?.destroy(); view = null;
-    window.removeEventListener('trainer:result', onResult);
-    vi.useRealTimers();
-    vi.restoreAllMocks();
-    vi.unstubAllGlobals();
-    document.body.innerHTML = '';
-  });
-
-  it('the list shows four lessons and their state', () => {
-    localStorage.setItem(STORE_KEY, JSON.stringify({lessons: {keyboard: {best: 92, done: true}}}));
-    view = mountLessons(document.body);
-    const items = [...document.querySelectorAll('.th-item')];
-    expect(items.map(a => a.getAttribute('href'))).toEqual(LESSONS.map(l => `#/exercises/lessons/${l.id}`));
-    expect(items[0].classList.contains('is-done')).toBe(true);
-    expect(items[0].textContent).toContain('Done · 92%');
-  });
-
-  it('cards, then every task answered on the keys: a result with a lesson: level', () => {
-    vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout', 'Date']});
-    vi.spyOn(Math, 'random').mockReturnValue(.5);
-    const seed = Math.floor(.5 * 0xffffff) + 1;
-    const lesson = lessonById('keyboard');
-    view = mountLesson(document.body, {lesson: 'keyboard'});
-    expect(view.title).toBe('Finding your way');
-    expect(document.querySelector('.ls-art svg')).toBeTruthy();
-    for (let i = 0; i < lesson.cards.length; i++) click(document.querySelector('.th-next'));
-    const tasks = lessonTasks(lesson, seed);
-    tasks.forEach((t, i) => {
-      expect(document.querySelector('.th-prompt').textContent).toBe(t.prompt);
-      if (i === 0) { note(60); expect(document.querySelector('.th-feedback').textContent).toContain('Not quite'); } // one slip
-      for (const n of answer(t)) note(n);
-      expect(document.querySelector('.th-feedback').textContent).toMatch(/Clean|There it is/);
-      vi.advanceTimersByTime(1200); // moves on by itself
-    });
-    expect(results).toHaveLength(1);
-    const right = tasks.reduce((a, t) => a + answer(t).length, 0);
-    expect(results[0]).toMatchObject({level: 'lesson:keyboard', right, wrong: 1, passed: true});
-    expect(results[0].accuracy).toBe(Math.round(100 * right / (right + 1)));
-    expect(loadLessons().lessons.keyboard).toMatchObject({done: true, attempts: 1});
-    expect(document.querySelector('.th-results h2').textContent).toBe('Lesson complete');
-    expect(document.querySelector('.th-results .btn-primary').getAttribute('href')).toBe('#/exercises/lessons/fingers');
-  });
-
-  it('a tune lights its notes as they are played', () => {
-    vi.spyOn(Math, 'random').mockReturnValue(.5);
-    view = mountLesson(document.body, {lesson: 'first-tunes'});
-    for (let i = 0; i < lessonById('first-tunes').cards.length; i++) click(document.querySelector('.th-next'));
-    expect(document.querySelectorAll('.ls-tune .eg-ev.is-next')).toHaveLength(1);
-    note(60); note(62);
-    expect(document.querySelectorAll('.ls-tune .eg-ev.is-done')).toHaveLength(2);
-    note(70); // a slip: the next key is shown
-    expect(document.querySelector('.kb-key.target')?.dataset.note).toBe('64');
-  });
-
-  it('an unknown lesson says so', () => {
-    view = mountLesson(document.body, {lesson: 'nope'});
-    expect(document.body.textContent).toContain('No such lesson');
   });
 });

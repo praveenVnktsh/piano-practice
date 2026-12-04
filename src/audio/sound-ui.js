@@ -50,9 +50,11 @@ export function mountSoundSettings(root, piano, {onMicNote, onMicRelease} = {}) 
   piano.setProfile?.(settings.pianoProfile);
 
   // ── Settings sheet: after "Click volume" (or at the end of the sound group) ──
-  const anchor = q('#set-metro-vol')?.closest('.set-row');
-  const group = anchor?.parentElement || q('#settings .set-group:last-of-type');
-  if (group && !q('[data-sound]')) {
+  // The settings sheet lives outside the player (index.html), so it opens from Pieces too.
+  const sheet = document.getElementById('settings') || root;
+  const anchor = sheet.querySelector('#set-metro-vol')?.closest('.set-row');
+  const group = anchor?.parentElement || sheet.querySelector('.set-group:last-of-type');
+  if (group && !sheet.querySelector('[data-sound]')) {
     const frag = html(`
       ${seg('sound-instrument', 'Instrument', [['auto', 'Auto'], ['piano', 'Piano'], ['harpsichord', 'Harpsichord']])}
       <p class="set-note" style="margin:0 0 6px;font-size:13px;line-height:1.4;color:var(--ink-soft)" data-sound id="sound-instrument-note">Auto plays Bach and other Baroque pieces on the harpsichord.</p>
@@ -64,27 +66,27 @@ export function mountSoundSettings(root, piano, {onMicNote, onMicRelease} = {}) 
       <p class="set-note" style="margin:0 0 6px;font-size:13px;line-height:1.4;color:var(--ink-soft)" data-sound>The microphone (⋯ → Listen with microphone) follows one note at a time: it works for melodies and single notes, not chords.</p>`);
     if (anchor) anchor.after(frag); else group.append(frag);
   }
-  const setRadio = (name, v) => { const i = root.querySelector(`input[name="${name}"][value="${v}"]`); if (i) i.checked = true; };
+  const setRadio = (name, v) => { const i = sheet.querySelector(`input[name="${name}"][value="${v}"]`); if (i) i.checked = true; };
   setRadio('sound-instrument', settings.instrument);
   setRadio('sound-metro', settings.metronome);
   setRadio('sound-profile', settings.pianoProfile);
-  if (q('#sound-room')) q('#sound-room').value = Math.round(settings.room * 100);
-  if (q('#sound-mic-sens')) q('#sound-mic-sens').value = Math.round(settings.micSensitivity * 100);
+  if (sheet.querySelector('#sound-room')) sheet.querySelector('#sound-room').value = Math.round(settings.room * 100);
+  if (sheet.querySelector('#sound-mic-sens')) sheet.querySelector('#sound-mic-sens').value = Math.round(settings.micSensitivity * 100);
 
-  root.querySelectorAll('input[name="sound-instrument"]').forEach(i => i.onchange = () => {
+  sheet.querySelectorAll('input[name="sound-instrument"]').forEach(i => i.onchange = () => {
     settings.instrument = i.value; piano.setInstrument(i.value); saveSoundSettings({instrument: i.value});
   });
-  root.querySelectorAll('input[name="sound-profile"]').forEach(i => i.onchange = () => {
+  sheet.querySelectorAll('input[name="sound-profile"]').forEach(i => i.onchange = () => {
     settings.pianoProfile = i.value; piano.setProfile?.(i.value); saveSoundSettings({pianoProfile: i.value});
   });
-  root.querySelectorAll('input[name="sound-metro"]').forEach(i => i.onchange = () => {
+  sheet.querySelectorAll('input[name="sound-metro"]').forEach(i => i.onchange = () => {
     settings.metronome = i.value; piano.setMetronomeSound(i.value); saveSoundSettings({metronome: i.value});
     piano.click(0, true); // let them hear it
   });
-  q('#sound-room')?.addEventListener('input', e => {
+  sheet.querySelector('#sound-room')?.addEventListener('input', e => {
     settings.room = +e.target.value / 100; piano.setRoom(settings.room); saveSoundSettings({room: settings.room});
   });
-  q('#sound-mic-sens')?.addEventListener('input', e => {
+  sheet.querySelector('#sound-mic-sens')?.addEventListener('input', e => {
     settings.micSensitivity = +e.target.value / 100; mic.setSensitivity(settings.micSensitivity); saveSoundSettings({micSensitivity: settings.micSensitivity});
   });
 
@@ -114,6 +116,6 @@ export function mountSoundSettings(root, piano, {onMicNote, onMicRelease} = {}) 
   };
 
   const api = {get settings() { return {...settings}; }, get instrument() { return piano.instrument; }, get loaded() { return piano.loaded; }, memory: () => piano.memory?.(), get micOn() { return mic.on; }, mic};
-  window.pianoSound = api; // diagnostics (tests, the teacher): effective instrument, loaded layers, mic state
+  window.pianoSound = api; // diagnostics (tests, Settings → Diagnostics): effective instrument, loaded layers, mic state
   return api;
 }

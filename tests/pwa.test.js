@@ -90,7 +90,8 @@ describe('wake lock', () => {
 describe('backup file validation (browser)', () => {
   const ok = {format: FORMAT, version: 1, exportedAt: '2026-11-24T10:00:00Z', server: {data: {'progress.json': {events: [{}, {}], journal: [{}]}}, teacher: {'messages.jsonl': '{"id":1}\n', 'student.md': '#'}}, browser: {localStorage: {'piano-practice.theme': 'dark', 'trainer:reading:stats': '{}'}, imports: []}};
   it('summarises a good backup', () => {
-    expect(summarize(ok)).toMatchObject({events: 2, journal: 1, teacherMessages: 1, teacherProfile: true, settings: 2, hasServer: true});
+    expect(summarize(ok)).toMatchObject({events: 2, journal: 1, settings: 2, hasServer: true});
+    expect(summarize(ok).teacherMessages).toBeUndefined(); // an old backup's teacher section is ignored
   });
   it('rejects other files and foreign settings', () => {
     expect(() => summarize({hello: 1})).toThrow(/not a Piano Practice backup/);

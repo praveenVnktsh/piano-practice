@@ -1,5 +1,5 @@
 // "Add to Home Screen" on the public site, for iPad (and iPhone) Safari, which has no install prompt
-// of its own. One quiet line at the foot of Today, shown until it is dismissed or the app is opened
+// of its own. One quiet line at the foot of Pieces, shown until it is dismissed or the app is opened
 // from the Home Screen. Never on the Mac's dev server (the iPad link card covers that).
 //
 //   shouldShowInstallHint({ua, touchPoints, standalone, dismissed, mac}) → boolean   (pure; tested)

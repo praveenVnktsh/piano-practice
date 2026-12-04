@@ -12,8 +12,8 @@
 //
 // Storage: per-song localStorage `piano-practice:song:<id>` gains `learnOn`, `learnDone`
 // (step keys) and `firstLookSeen`; the window event `learn:step` (docs/ARCHITECTURE.md) is
-// recorded by the progress store (totals.learn) so Today and other devices see the plan.
-// Today asks the player to set up the current step with sessionStorage `piano-practice.learn.apply`.
+// recorded by the progress store (totals.learn) so other devices see the plan.
+// Another view (the course, later) can ask the player to set up the current step with sessionStorage `piano-practice.learn.apply`.
 import './learn.css';
 import {barsLabel, buildPlan, stepTitle, currentStep, planProgress, resultMeets, listenMeets, isSetUp, listenSpan} from './plan.mjs';
 import {firstLook} from './first-look.mjs';
@@ -233,7 +233,7 @@ export function attachLearn(api) {
   // Leaving a piece isn't dismissing its first look.
   function hideCardQuiet() { if (card) { card.remove(); card = null; } }
   function leaving() { token++; hideCardQuiet(); entry = null; song = null; steps = []; refresh(); }
-  // Today's "Next step" for the piece already open in the player (it isn't loaded again).
+  // A "Next step" asked for the piece already open in the player (it isn't loaded again).
   window.addEventListener('hashchange', () => {
     if (!song || !learnable(id()) || !steps.length) return;
     try { if (sessionStorage.getItem(APPLY_KEY) !== id()) return; sessionStorage.removeItem(APPLY_KEY); } catch { return; }

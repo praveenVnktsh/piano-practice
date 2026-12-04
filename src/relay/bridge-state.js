@@ -1,5 +1,5 @@
 // The MIDI bridge's pure parts (no DOM, no sockets; tested in tests/bridge.test.js).
-// src/relay/bridge-core.js runs them; bridge.html and Today's "Piano & iPad" card draw them.
+// src/relay/bridge-core.js runs them; bridge.html and the "Piano & iPad" card on Pieces draw them.
 //
 //   initialState(server)          → {server, midi, devices, notesSent, lastNote, pages, role, other}
 //     server     true while the dev server's socket is up (false: no dev server, or reconnecting)

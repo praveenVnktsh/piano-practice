@@ -1,6 +1,6 @@
 // Is the Mac's dev server behind this page? Decided once, without a request.
 //
-// The Mac-only endpoints (/__progress, /__teacher, /__songs, /__midi-relay, /__recordings,
+// The Mac-only endpoints (/__progress, /__songs, /__midi-relay, /__recordings,
 // /__collections, /__backup, /__errors) are Vite dev-server plugins (`apply: 'serve'`), so a built
 // copy never has them: the public site on GitHub Pages, `vite preview`, any static host. Those get
 // 'static' and Mac-only features stay quiet instead of firing requests that 404.
@@ -8,11 +8,11 @@
 //   detectWhere({dev, loc, override}) → 'mac' | 'static'   (pure; tested)
 //   onMac() → boolean      cached for the session
 //   isThisMac(location)    → the page is opened on the Mac itself (localhost)
-//   MAC_ONLY                the one quiet line shown where a Mac-only feature would be (Progress, a take's Send)
+//   MAC_ONLY                the one quiet line shown where a Mac-only feature would be
 //
 // sessionStorage 'piano-practice.where' = 'mac' | 'static' overrides it for this tab (tests).
 
-export const MAC_ONLY = 'The teacher lives on your Mac — open the app there.';
+export const MAC_ONLY = 'This lives on your Mac — open the app there.';
 export const OVERRIDE_KEY = 'piano-practice.where';
 
 /** localhost, a LAN address or a .local name: somewhere the Mac's dev server could be. */

@@ -14,7 +14,7 @@ export const tests = [{
   timeout: 90000,
   async run({base, page: open, assert}) {
     const page = await open(VIEWPORTS.desktop);
-    await page.goto(base + '#/today');
+    await page.goto(base + '#/pieces');
     await fresh(page);
     await page.eval(`localStorage.setItem('piano-practice:settings', JSON.stringify({view: 'sheet', largeNotes: false})); 1`);
     await page.goto(base + '#/play/ode-to-joy');
@@ -57,7 +57,7 @@ export const tests = [{
   timeout: 90000,
   async run({base, page: open, assert}) {
     const page = await open(VIEWPORTS.desktop);
-    await page.goto(base + '#/today');
+    await page.goto(base + '#/pieces');
     await fresh(page);
     await page.eval(`localStorage.setItem('piano-practice:settings', JSON.stringify({view: 'sheet'})); 1`);
     await page.goto(base + '#/play/hot-cross-buns');

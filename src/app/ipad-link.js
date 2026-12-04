@@ -1,5 +1,5 @@
 // "Piano & iPad": on the Mac (dev server, localhost), the piano relay and the address the iPad
-// should open on the same Wi-Fi, with a QR code to scan. At the foot of Today, and compact in
+// should open on the same Wi-Fi, with a QR code to scan. At the foot of Pieces, and compact in
 // Settings → This device. The relay itself runs app-wide (src/relay/app-relay.js); this card only
 // shows it and holds its one "Connect piano" button. Uses the relay's /__midi-relay/info.
 //

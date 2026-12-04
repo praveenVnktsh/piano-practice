@@ -2,8 +2,7 @@
 // export as MIDI) and, for the chosen take, a calm "programme note" report — wrong / missed /
 // extra notes per bar, a fine-line tempo curve with the timing deviation per beat, evenness,
 // dynamics against the marks, musicality (phrasing, tempo feel, voicing) and "listen and
-// compare" (one bar of the score on the sampler, then the same bar of the take) — printable,
-// and sendable to the teacher.
+// compare" (one bar of the score on the sampler, then the same bar of the take) — printable.
 //
 //   openReview({host, songId, song, entry, ctl, takeId?}) → {close()}
 import {el} from '../app/dom.js';
@@ -12,8 +11,6 @@ import {buildReport, barLines, REPORT_VERSION} from './report.mjs';
 import {takeToMidi, midiFileName} from './midi-file.mjs';
 import {duration} from './text.mjs';
 import {velocityName, heatLevel, barsText} from '../practice-core.mjs';
-import {sendTake} from './send.js';
-import {onMac} from '../app/mac.js';
 import {musicalityMarkup} from '../analysis/musicality-view.js';
 import {prepareCompare} from './compare.mjs';
 
@@ -26,7 +23,7 @@ export function openReview({host, songId, song, entry, ctl, takeId = null}) {
   let takes = [], selected = null, current = null, closed = false, confirmDelete = false, renaming = false, message = '';
   const prevFocus = document.activeElement;
   const sheet = el('div', {class: 'rec-sheet', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'rec-title'});
-  // Above everything (the player is its own stacking context; the Teacher button floats over it).
+  // Above everything (the player is its own stacking context).
   if (host.parentElement !== document.body) document.body.append(host);
   host.replaceChildren(sheet);
   host.hidden = false;
@@ -109,7 +106,7 @@ export function openReview({host, songId, song, entry, ctl, takeId = null}) {
         el('button', {type: 'button', class: 'rec-take', 'aria-current': t.id === selected ? 'true' : null,
           onclick: () => { selected = t.id; confirmDelete = false; renaming = false; message = ''; loadSelected(); }},
           el('span', {class: 'rec-take-name', text: t.name || 'Take'}),
-          el('span', {class: 'rec-take-meta', text: `${fmtDate(t.at)} · ${duration(t.durationMs)}${t.sentAt ? ' · sent' : ''}`}),
+          el('span', {class: 'rec-take-meta', text: `${fmtDate(t.at)} · ${duration(t.durationMs)}`}),
           el('span', {class: 'rec-take-acc', text: t.summary ? `${t.summary.accuracy}%` : '–'}))))));
   }
 
@@ -294,7 +291,6 @@ export function openReview({host, songId, song, entry, ctl, takeId = null}) {
       el('button', {class: 'primary-btn', type: 'button', text: 'Play take', disabled: busy || null, onclick: () => { close(); ctl.play(t); }}),
       el('button', {class: 'quiet-btn', type: 'button', text: 'Export MIDI', onclick: () => exportMidi(t)}),
       el('button', {class: 'quiet-btn', type: 'button', text: 'Rename', onclick: () => { renaming = true; render(); }}),
-      onMac() ? el('button', {class: 'quiet-btn', type: 'button', text: t.sentAt ? 'Send again' : 'Send to teacher', onclick: () => send(t)}) : null,
       el('button', {class: 'quiet-btn', type: 'button', text: 'Print', onclick: printReport}),
       confirmDelete
         ? el('span', {class: 'rec-confirm'},
@@ -319,14 +315,6 @@ export function openReview({host, songId, song, entry, ctl, takeId = null}) {
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     message = `Saved ${midiFileName(t)}.`;
     render();
-  }
-  async function send(t) {
-    message = 'Sending…'; render();
-    try {
-      await sendTake(t);
-      message = 'Sent. Your teacher’s reply will appear in the Teacher panel.';
-    } catch (e) { message = e.message; }
-    if (!closed) render();
   }
   function printReport() {
     document.documentElement.classList.add('rec-print');
