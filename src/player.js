@@ -126,6 +126,7 @@ export function createPlayer(root) {
   const grades = new Map();      // event id -> perfect | early | late | miss
   let autoTimer = null, autoPlayed = new Set(), freeClick = null;
   let session = null, passStartedAt = 0, misses = new MissLog(50);
+  let notesLog = null;           // what the student played this session → practice:notes (src/course/)
   // Smarter practising (docs/ROADMAP.md phase 5) and touch feedback (phase 6).
   let strategy = 'off', chain = null, latencyMs = 0, phrases = [];
   let barTally = new BarTally(), trouble = new Map();
@@ -803,6 +804,7 @@ export function createPlayer(root) {
     if (session?.kind === kind) return;
     endSession();
     session = {kind, start: performance.now()};
+    notesLog = song && range ? {mode: kind === 'listen' ? 'listen' : practiceMode, section: [range.first, range.last], played: [], groups: [], strays: [], wrong: []} : null;
   }
   function endSession() {
     if (!session) return;
@@ -811,7 +813,14 @@ export function createPlayer(root) {
     session = null;
     if (durationMs >= 3000 && current)
       emit('practice:session', {songId: current.id, title: current.title || song?.title || '', kind, durationMs, at: Date.now()});
+    const log = notesLog; notesLog = null;
+    if (log?.played.length && current) {
+      // Play along: a stray note next to a missed note is what was played instead.
+      for (const s of log.strays) log.groups.find(g => !g.ok && Math.abs(g.t - s.t) < EPS)?.wrong.push(s.n);
+      emit('practice:notes', {songId: current.id, at: Date.now(), mode: log.mode, tempo: tempo(), hands, section: log.section, played: log.played, groups: log.groups});
+    }
   }
+  const groupHand = events => (events.every(e => e.hand === 'l') ? 'l' : events.some(e => e.hand === 'l') ? 'both' : 'r');
 
   const promptIdle = () => (intent === 'listen' ? 'Press <b class="glyph">▶</b> to hear the passage, then choose <b>Practise</b>'
     : mode === 'timed' ? 'Press <b class="glyph">▶</b> · a bar of count-in, then play in time'
@@ -1154,9 +1163,14 @@ export function createPlayer(root) {
       if (strategy === 'memory') { memoryHints++; practicePrompt(); }
       if (stuck.wrong(index, performance.now())) showStuck(); else armStuckTimer(index);
       misses.add(group.t, measureLabelAt(group.t), {expected: group.notes.filter(x => !follow.collected.has(x)).map(x => spelled(song, group.events.find(e => e.n === x) || {n: x})), played: [name(n)]});
+      if (notesLog && notesLog.wrong.length < 50) notesLog.wrong.push(n);
       return;
     }
     rightCount++; flashKey(n, 'hit');
+    if (notesLog && (result === 'advanced' || result === 'finished') && notesLog.groups.length < 4000) {
+      notesLog.groups.push({t: group.t, notes: group.notes, hand: groupHand(group.events), ok: !notesLog.wrong.length, wrong: notesLog.wrong, errMs: null});
+      notesLog.wrong = [];
+    }
     if (result === 'advanced' || result === 'finished') { memoryHints = 0; clearStuck(); }
     playAuto(index); // the other hand comes in with the user's first note of the chord
     if (result === 'finished') return finishWait();
@@ -1315,7 +1329,9 @@ export function createPlayer(root) {
     setStatus(repair ? repairLine() : `Play along · ${passFirst != null ? `from ${measureName(song.measures[mi])}` : sectionLabel()} · ♩ = ${tempo()}`);
     startClock('timed', start, {count: true});
   }
-  function gradeNote(note, grade) {
+  function gradeNote(note, grade, deltaMs = null) {
+    if (notesLog && notesLog.groups.length < 4000)
+      notesLog.groups.push({t: note.t, notes: [note.n], hand: eventById.get(note.id)?.hand === 'l' ? 'l' : 'r', ok: grade !== 'miss', wrong: [], errMs: grade === 'miss' || deltaMs == null ? null : Math.round(deltaMs)});
     grades.set(note.id, grade);
     if (grade !== 'miss') matched.add(note.id);
     barTally.add(measureIndexAt(note.t), grade !== 'miss');
@@ -1334,7 +1350,8 @@ export function createPlayer(root) {
       const t = near && Math.abs(near.t - p) * clock.qms < 1000 ? near.t : p;
       misses.add(t, measureLabelAt(Math.max(range.start, t)), {played: [name(n)]});
       barTally.add(measureIndexAt(Math.max(range.start, t)), false);
-    } else { flashKey(n, 'hit'); gradeNote(r.note, r.result); linkPlayed(rec, eventById.get(r.note.id)); }
+      if (notesLog && notesLog.strays.length < 500) notesLog.strays.push({t, n});
+    } else { flashKey(n, 'hit'); gradeNote(r.note, r.result, r.deltaMs); linkPlayed(rec, eventById.get(r.note.id)); }
     renderSheet(); timedPrompt();
   }
   function timedPrompt() {
@@ -1501,6 +1518,8 @@ export function createPlayer(root) {
     q('#um-midi-last').textContent = `Last note: ${name(n)} (MIDI ${n})`;
     let rec = null;
     if (practicing && played.length < 2000) { rec = {n, source, velocity, at: time, off: null, id: null}; played.push(rec); }
+    if (notesLog && song && range && (playing || practicing) && notesLog.played.length < 4000)
+      notesLog.played.push({t: clock ? Math.min(range.end, clockPos(time)) : livePos(), n});
     if (practicing && practiceMode === 'timed') timedAttack(n, time, rec);
     else practiceAttack(n, rec);
   }
@@ -2728,6 +2747,12 @@ export function createPlayer(root) {
     listen() { if (song && !playing) { if (practicing) stopAll(); intent = 'listen'; save({intent}); startListen(); } return getState(); },
     practice() { if (song) { intent = 'practice'; save({intent}); startPractice(); } return getState(); },
     stop() { stopPublic(); return getState(); },
+    // The loaded score, for the skill profile (src/course/profile-store.js).
+    score() {
+      if (!song) return null;
+      return {measures: song.measures.map(m => ({start: m.start, end: m.end, key: m.key, meter: m.meter})),
+        events: song.events.map(e => ({n: e.n, t: e.t, end: e.t + e.d, hand: e.hand, id: e.id}))};
+    },
     // Settings from the navigation (src/app/sidebar.js), also while the player is hidden.
     openSettings() { closePopovers(); showControlKey(); settingsFocus.open(); settingsModal.hidden = false; settingsFocus.focusFirst(); },
   };
