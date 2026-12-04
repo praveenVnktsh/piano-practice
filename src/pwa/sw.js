@@ -11,7 +11,7 @@
  *   dev         network first for everything, cache only as an offline fallback, so Vite's
  *               HMR keeps working; registered only behind a flag (src/pwa/sw-register.js).
  *
- * Never touched: non-GET requests, /__* dev endpoints (progress, teacher, songs, relay, backup),
+ * Never touched: non-GET requests, /__* dev endpoints (progress, songs, relay, backup),
  * Vite internals (/@vite, /@fs, /@id, ?import, ?t=, ?v=…, /node_modules/.vite), range requests.
  */
 const P = self.PRECACHE || {version: 'dev', files: [], dev: true};

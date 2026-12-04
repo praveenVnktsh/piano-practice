@@ -103,7 +103,7 @@ describe('buildReport', () => {
     expect(r.section).toEqual([0, 3]);
   });
 
-  it('prints as text for the teacher, bar by bar', () => {
+  it('prints as text, bar by bar', () => {
     const s = song();
     const t = take(perform(s, 600, (e, row) => (e.id === 'r5' ? null : row)));
     t.report = buildReport({song: s, take: t});
@@ -182,7 +182,7 @@ describe('exam marks', () => {
 });
 
 describe('musicality in the report', () => {
-  it('adds phrase shape, tempo feel and voicing to the report, the text and the teacher summary', () => {
+  it('adds phrase shape, tempo feel and voicing to the report, the text and the summary', () => {
     const s = song();
     // A shaped line: the right hand grows to the top C (bar 3) and tapers; the left hand stays soft.
     const peak = RH.indexOf(72);

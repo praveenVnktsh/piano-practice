@@ -13,7 +13,6 @@ import {MIDI_GRANTED_EVENT} from './relay/bridge-core.js';
 import {mountPianoHint} from './relay/piano-hint.js';
 import {setTheme as setAppTheme, getTheme, THEME_EVENT} from './app/theme.js';
 import {attachRecording} from './record/player-ui.js';
-import {attachBarNotes} from './teacher/bar-notes.js'; // the teacher's bar comments (Phase 14)
 import {playHref} from './app/router.js';
 import {
   BarTally, normaliseBarStats, mergeBarStats, heatLevel, weakPassage, startChain, chainStep, detectPhrases, phraseAt, nextPhrase,
@@ -260,7 +259,6 @@ export function createPlayer(root) {
   const sheetGlide = follower(.24, {epsilon: .5});
   let lastFrame = 0;
   let measureBoxes = [], pages = [], page = -1, manualPage = null, autoPage = -1;
-  let barNotes = null; // the teacher's bar comments, drawn over the score (attachBarNotes below)
   function mountSheet() {
     // The playhead stays the track's last child (scrollSheet / showPage move it).
     sheetHost.innerHTML = `<div class="sheet-track"><div class="trouble" aria-hidden="true"></div><div class="harmony" aria-hidden="true"></div>${song.fullSvg()}<div class="playhead"></div></div>` +
@@ -313,7 +311,6 @@ export function createPlayer(root) {
     sheetTrack = sheetSvg = null; sheetEls = new Map(); measureEls = new Map();
     anchors = []; anchorMap = monotoneMap([]); sheetX = sheetGlide.jump(0); lit = new Set();
     measureBoxes = []; pages = []; page = -1; manualPage = null; autoPage = -1; clefW = 0;
-    barNotes?.layout(null, []);
   }
   // The system's height: up to 300 px, or the whole card on a tablet standing upright (portrait),
   // so the music fills the paper instead of sitting small in it; less the strip the Harmony
@@ -360,7 +357,6 @@ export function createPlayer(root) {
     page = -1; manualPage = null; autoPage = -1;
     drawTrouble();
     drawHarmony();
-    barNotes?.layout(sheetTrack, measureBoxes);
   }
   const PAGE_PAD = 14;
   // Pages after the first begin with the system's clefs and key signature, as a printed page
@@ -1885,11 +1881,6 @@ export function createPlayer(root) {
     },
   });
 
-  barNotes = attachBarNotes({
-    root, highway, song: () => song, range: () => range, entry: () => current,
-    label: i => song.measures[i].label, setSection: (a, b) => window.pianoPlayer.setSection(a, b),
-  });
-
   // ───────── Scrubbing ─────────
   // Drag or wheel over the sheet (horizontal) or the highway (vertical) to
   // move the music under the playhead; on release snap to the nearest note.
@@ -2399,8 +2390,8 @@ export function createPlayer(root) {
   const clampTempo = v => Math.max(+q('#um-tempo').min || 20, Math.min(+q('#um-tempo').max || 160, Math.round(v)));
 
   // Default section: a piece always opens on the whole piece (the student asked for it); a passage
-  // is one tap away (the quick passages under the section bar), and a step-by-step plan or a
-  // teacher's "practise bars X–Y" still sets its own. Generated exercises keep the catalog's section.
+  // is one tap away (the quick passages under the section bar), and a step-by-step plan
+  // still sets its own. Generated exercises keep the catalog's section.
   function defaultSection(entry) {
     const n = song.measures.length;
     const valid = (a, b) => Number.isInteger(a) && Number.isInteger(b) && a >= 0 && a <= b && b < n;
@@ -2453,7 +2444,6 @@ export function createPlayer(root) {
     const [first, last] = defaultSection(entry);
     setRange(first, last);
     refreshTrouble();
-    barNotes?.loaded();
     holdPagesAwake(root.dataset.view === 'pages');
     recording.loaded(entry);
     learn?.loaded(entry, song, phrases);
@@ -2555,7 +2545,7 @@ export function createPlayer(root) {
     if (busy && song) { setStatus(sectionLabel()); setPrompt(promptIdle()); }
   }
 
-  // ───────── Teacher hooks (window.pianoPlayer) ─────────
+  // ───────── Hooks (window.pianoPlayer): the shell, tests and diagnostics ─────────
   // Setters run through the same code paths as the UI and return getState().
   function getState() {
     return {

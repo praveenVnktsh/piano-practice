@@ -104,7 +104,7 @@ export function evaluateLevel(level, doc, {library, targets = {}, now = Date.now
 export function curriculum(doc, opts = {}) {
   const ex = exerciseBests(doc), rd = readingBests(doc), ls = lessonBests(doc);
   const levels = LEVELS.map(l => evaluateLevel(l, doc, {...opts, _ex: ex, _rd: rd, _ls: ls}));
-  // settings.pathStart: the student (or teacher) chose to start at a later level.
+  // settings.pathStart: the student chose to start at a later level.
   const from = Math.max(0, LEVELS.findIndex(l => l.id === (opts.start ?? doc?.settings?.pathStart)));
   levels.forEach((l, i) => { l.skipped = i < from && !l.done; });
   const current = levels.slice(from).find(l => !l.done) || levels.at(-1);

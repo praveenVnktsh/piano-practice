@@ -13,15 +13,17 @@ const write = (dir, name, text) => { mkdirSync(dir, {recursive: true}); writeFil
 
 beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), 'pp-backup-'));
-  dirs = {dataDir: join(root, 'data'), teacherDir: join(root, 'teacher'), songsDir: join(root, 'imports'), recordingsDir: join(root, 'recordings')};
+  dirs = {dataDir: join(root, 'data'), songsDir: join(root, 'imports'), recordingsDir: join(root, 'recordings')};
+  // An old .teacher/ folder next to .data/ (the teacher was removed): never backed up.
+  const oldTeacher = join(root, 'teacher');
   const doc = emptyDoc();
   doc.events.push({type: 'practice:session', id: 'a1', at: AT, songId: 'x', kind: 'listen', durationMs: 5000});
   doc.journal.push({id: 'journal0001', at: AT, text: 'Slow hands'});
   write(dirs.dataDir, 'progress.json', JSON.stringify(doc));
-  write(dirs.teacherDir, 'messages.jsonl', JSON.stringify({id: 1, at: 1, text: 'hello'}) + '\n');
-  write(dirs.teacherDir, 'replies.jsonl', JSON.stringify({id: 1, replyTo: 1, at: 2, text: 'Hi'}) + '\n');
-  write(dirs.teacherDir, 'student.md', '# Student profile\n');
-  write(dirs.teacherDir, 'status.json', '{"thinking":1}');
+  write(oldTeacher, 'messages.jsonl', JSON.stringify({id: 1, at: 1, text: 'hello'}) + '\n');
+  write(oldTeacher, 'replies.jsonl', JSON.stringify({id: 1, replyTo: 1, at: 2, text: 'Hi'}) + '\n');
+  write(oldTeacher, 'student.md', '# Student profile\n');
+  write(oldTeacher, 'status.json', '{"thinking":1}');
   write(dirs.songsDir, 'index.json', JSON.stringify({songs: [{id: 'import:abc', title: 'Mine', added: 1, file: 'songs/local/imports/mine-0123abcd.musicxml', format: 'musicxml', hash: 'h1'}]}));
   write(dirs.songsDir, 'mine-0123abcd.musicxml', '<score-partwise/>');
 });
@@ -35,7 +37,7 @@ describe('backup plugin', () => {
     saveTake(dirs.recordingsDir, TAKE);
     const b = collectServer(dirs);
     expect(b.server.recordings.takes.map(t => t.id)).toEqual(['take000001']);
-    const fresh = {dataDir: join(root, 'd3'), teacherDir: join(root, 't3'), songsDir: join(root, 'i3'), recordingsDir: join(root, 'r3')};
+    const fresh = {dataDir: join(root, 'd3'), songsDir: join(root, 'i3'), recordingsDir: join(root, 'r3')};
     const out = restoreServer(JSON.parse(JSON.stringify(b)), fresh);
     expect(out.restored.takesAdded).toBe(1);
     expect(listTakes(fresh.recordingsDir).map(t => t.id)).toEqual(['take000001']);
@@ -51,24 +53,23 @@ describe('backup plugin', () => {
     expect(out.restored.recordingsSkipped).toBe(1);
   });
 
-  it('collects progress, teacher files (not status) and imported scores', () => {
+  it('collects progress and imported scores, not the old teacher folder', () => {
     const b = collectServer(dirs);
     expect(b.format).toBe(FORMAT);
     expect(b.server.data['progress.json'].events).toHaveLength(1);
-    expect(Object.keys(b.server.teacher).sort()).toEqual(['messages.jsonl', 'replies.jsonl', 'student.md']);
+    expect(b.server.teacher).toBeUndefined();
     expect(b.server.imports.index).toHaveLength(1);
     expect(Buffer.from(b.server.imports.files['mine-0123abcd.musicxml'], 'base64').toString()).toBe('<score-partwise/>');
   });
 
   it('round-trips into empty folders and keeps a snapshot of what was there', () => {
     const b = collectServer(dirs);
-    const fresh = {dataDir: join(root, 'd2'), teacherDir: join(root, 't2'), songsDir: join(root, 'i2'), recordingsDir: join(root, 'r2')};
+    const fresh = {dataDir: join(root, 'd2'), songsDir: join(root, 'i2'), recordingsDir: join(root, 'r2')};
     const out = restoreServer(JSON.parse(JSON.stringify(b)), fresh);
     expect(out.restored.events).toBe(1);
     expect(out.restored.journal).toBe(1);
     expect(out.restored.importsAdded).toBe(1);
     expect(JSON.parse(readFileSync(join(fresh.dataDir, 'progress.json'), 'utf8')).journal[0].text).toBe('Slow hands');
-    expect(readFileSync(join(fresh.teacherDir, 'student.md'), 'utf8')).toContain('Student profile');
     expect(readFileSync(join(fresh.songsDir, 'mine-0123abcd.musicxml'), 'utf8')).toBe('<score-partwise/>');
     expect(readdirSync(join(fresh.dataDir, 'backups'))).toHaveLength(1);
   });
@@ -89,9 +90,8 @@ describe('backup plugin', () => {
     expect(() => validateServerPart({format: 'x'})).toThrow(/not a Piano Practice backup/);
     expect(() => validateServerPart({format: FORMAT, version: 99})).toThrow(/newer/);
     expect(() => validateServerPart({format: FORMAT, version: 1, server: {data: {'../evil.json': {}}}})).toThrow(/file name/);
-    expect(() => validateServerPart({format: FORMAT, version: 1, server: {teacher: {'../../x.md': 'hi'}}})).toThrow(/file name/);
-    expect(() => validateServerPart({format: FORMAT, version: 1, server: {teacher: {'status.json': '{}'}}})).toThrow(/file name/);
-    expect(() => validateServerPart({format: FORMAT, version: 1, server: {teacher: {'messages.jsonl': 'not json\n'}}})).toThrow(/not JSON/);
+    // A teacher section from an older backup is ignored, whatever it holds.
+    expect(validateServerPart({format: FORMAT, version: 1, server: {teacher: {'../../x.md': 'hi', 'messages.jsonl': 'not json'}}}).data).toEqual({});
     expect(() => validateServerPart({format: FORMAT, version: 1, server: {imports: {index: [{id: 'import:a', title: 't', file: 'songs/local/imports/../../x.musicxml'}]}}})).toThrow(/score file name/);
   });
 
@@ -106,7 +106,8 @@ describe('backup plugin', () => {
     const got = await call('GET', '/');
     expect(got.json.server.data['progress.json'].events).toHaveLength(1);
     const dry = await call('POST', '/restore?dryRun=1', JSON.stringify(got.json));
-    expect(dry.json.summary).toMatchObject({events: 1, teacherMessages: 1, teacherReplies: 1, imports: 1});
+    expect(dry.json.summary).toMatchObject({events: 1, imports: 1});
+    expect(dry.json.summary.teacherMessages).toBeUndefined();
     const bad = await call('POST', '/restore', '{"format":"nope"}');
     expect(bad.status).toBe(400);
   });

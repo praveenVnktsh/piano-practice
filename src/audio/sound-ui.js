@@ -116,6 +116,6 @@ export function mountSoundSettings(root, piano, {onMicNote, onMicRelease} = {}) 
   };
 
   const api = {get settings() { return {...settings}; }, get instrument() { return piano.instrument; }, get loaded() { return piano.loaded; }, memory: () => piano.memory?.(), get micOn() { return mic.on; }, mic};
-  window.pianoSound = api; // diagnostics (tests, the teacher): effective instrument, loaded layers, mic state
+  window.pianoSound = api; // diagnostics (tests, Settings → Diagnostics): effective instrument, loaded layers, mic state
   return api;
 }

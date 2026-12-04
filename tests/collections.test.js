@@ -242,7 +242,7 @@ describe('collections in backups', () => {
   test('collections.json travels with the other .data files and is validated on restore', () => {
     const root = mkdtempSync(join(tmpdir(), 'pp-coll-backup-'));
     try {
-      const dirs = {dataDir: join(root, 'data'), teacherDir: join(root, 'teacher'), songsDir: join(root, 'imports'), recordingsDir: join(root, 'recordings')};
+      const dirs = {dataDir: join(root, 'data'), songsDir: join(root, 'imports'), recordingsDir: join(root, 'recordings')};
       mkdirSync(dirs.dataDir, {recursive: true});
       const doc = withC(setWorkingOn(emptyDoc(), 'fur-elise', true, T), 'Bach', ['bach-invention-1']).doc;
       writeFileSync(join(dirs.dataDir, 'collections.json'), JSON.stringify(doc));
@@ -250,7 +250,7 @@ describe('collections in backups', () => {
       expect(b.server.data['collections.json']).toEqual(doc);
       expect(validateServerPart(b).summary).toMatchObject({collections: 1, favourites: 1});
       // Restoring into an empty Mac brings them back.
-      const fresh = {dataDir: join(root, 'd2'), teacherDir: join(root, 't2'), songsDir: join(root, 'i2'), recordingsDir: join(root, 'r2')};
+      const fresh = {dataDir: join(root, 'd2'), songsDir: join(root, 'i2'), recordingsDir: join(root, 'r2')};
       restoreServer(JSON.parse(JSON.stringify(b)), fresh);
       expect(JSON.parse(readFileSync(join(fresh.dataDir, 'collections.json'), 'utf8'))).toEqual(doc);
       // A damaged collections file stops the restore before anything is written.

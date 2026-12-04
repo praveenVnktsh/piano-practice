@@ -274,7 +274,7 @@ export const clipPhrases = (phrases, first, last) => phrases
   .filter(p => p.last >= first && p.first <= last)
   .map(p => ({first: Math.max(first, p.first), last: Math.min(last, p.last)}));
 
-/** Without the curves: the shape that goes into practice:result and the teacher's context. */
+/** Without the curves: the shape that goes into practice:result and the progress store. */
 export function compactMusicality(m) {
   if (!m) return null;
   const out = {};
@@ -284,7 +284,7 @@ export function compactMusicality(m) {
   return Object.keys(out).length ? out : null;
 }
 
-/** One line of text per measure, for the teacher CLI. */
+/** One line of text per measure (plain-text reports). */
 export function musicalityLines(m) {
   if (!m) return [];
   const out = [];

@@ -3,7 +3,6 @@ import {annotate} from './annotate/plugin.js';
 import {midiRelay} from './midi-relay/plugin.js';
 import {songStore} from './song-store/plugin.js';
 import {progressStore} from './progress-store/plugin.js';
-import {teacher} from './teacher/plugin.js';
 import {backup} from './backup/plugin.js';
 import {recordings} from './recordings/plugin.js';
 import {errorLog} from './error-log/plugin.js';
@@ -46,14 +45,13 @@ export default defineConfig({
   // midiRelay forwards a Mac's MIDI keyboard to an iPad (npm run dev:ipad).
   // songStore saves imported scores to public/songs/local/imports (dev server only).
   // progressStore saves practice progress to .data/progress.json (dev server only).
-  // teacher keeps the Teacher panel's conversation in .teacher/ (dev server only; teacher/cli.js answers).
   // recordings keeps recorded takes and mock-exam sheets in .data/recordings (dev server only; RECORDINGS_DIR overrides).
   // collectionsStore keeps Working on (`favourites`) and collections (setlists) in .data/collections.json (dev server only).
-  // backup exports/restores .data, .teacher and imported scores at /__backup (dev server only).
+  // backup exports/restores .data and imported scores at /__backup (dev server only).
   // errorLog appends browser errors (window error / unhandledrejection) to .data/errors.log at /__errors
   //   (dev server only; ERRORS_DIR overrides; `node tools/errors.mjs` lists them).
   // pwa writes the offline cache's service worker (dist/sw.js; /sw.js in dev, see src/pwa/sw-register.js).
-  plugins: [midiRelay(), songStore(), progressStore(), collectionsStore(), teacher(), recordings(), backup(), errorLog(), pwa(), excludeLocalSongs(), ...(process.env.ANNOTATE ? [annotate()] : [])],
+  plugins: [midiRelay(), songStore(), progressStore(), collectionsStore(), recordings(), backup(), errorLog(), pwa(), excludeLocalSongs(), ...(process.env.ANNOTATE ? [annotate()] : [])],
   build: {
     outDir: 'dist',
     emptyOutDir: true,

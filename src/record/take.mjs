@@ -1,6 +1,6 @@
 // A recorded performance ("take") and a mock-exam results sheet: their shape, limits and
 // validation. Pure (no DOM, no Node APIs): shared by the browser store (./store.js), the dev
-// server plugin (recordings/plugin.js) and the teacher CLI (teacher/cli.js).
+// server plugin (recordings/plugin.js).
 //
 // Take (JSON, one file per take on the Mac: .data/recordings/<songDir>/<takeId>.json):
 //   {v: 1, id, songId, title, composer, name, at (ms epoch), durationMs, tempo (BPM when recorded),
@@ -9,7 +9,7 @@
 //    notes: [[onMs, midi, velocity 1–127, durationMs], …]   (onMs from the start of the take)
 //    pedal: [[ms, value 0–127], …]                           (sustain pedal, CC 64)
 //    report: {…} | null    the comparison with the score (./report.mjs), computed in the browser
-//    exam?: examId, examItem?: 0-based index, sentAt?: ms (sent to the teacher)}
+//    exam?: examId, examItem?: 0-based index, sentAt?: ms (kept from older takes, which could be sent to the old teacher panel)}
 // Exam sheet (.data/recordings/_exams/<examId>.json):
 //   {v: 1, id, at, name, items: [{kind: 'piece'|'scale'|'sight-reading', songId, title, takeId|null,
 //    mark, max, band, comment, …}], total, max, band, remarks: [..]}
@@ -162,7 +162,7 @@ export function patchTake(take, patch) {
   return validateTake(next);
 }
 
-/** The list entry for a take (no notes): what lists and the teacher CLI show. */
+/** The list entry for a take (no notes): what lists show. */
 export function takeMeta(t) {
   const s = t.report?.summary;
   return {

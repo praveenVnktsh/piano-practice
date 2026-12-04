@@ -124,7 +124,7 @@ export function sanitizeEvent(raw, now = Date.now()) {
     ev.durationMs = durationMs ?? 0;
     const measureCount = int(raw.measureCount, 1, 100000);
     if (measureCount != null) ev.measureCount = measureCount;
-    // Optional detail for the AI teacher (docs/ARCHITECTURE.md, Teacher hooks v2.1).
+    // Optional detail (docs/ARCHITECTURE.md, practice:result).
     if (Array.isArray(raw.misses)) {
       const notes = v => (Array.isArray(v) ? v.slice(0, 12).map(n => text(String(n ?? ''), 8)).filter(Boolean) : []);
       ev.misses = raw.misses.slice(0, 50).filter(isObj).map(m => ({measure: text(String(m.measure ?? ''), 16), expected: notes(m.expected), played: notes(m.played)}));

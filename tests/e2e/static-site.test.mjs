@@ -27,8 +27,7 @@ export const tests = [
       const song = catalog.songs.find(s => s.id === 'ode-to-joy') || catalog.songs[0];
       await page.eval(`location.hash = '#/play/${encodeURIComponent(song.id)}', true`);
       await waitForSong(page);
-      await sleep(1500); // progress flush, teacher mount, bar comments would have fired by now
-      assert.equal(await page.eval(`!!document.querySelector('.tch-fab')`), false, 'no teacher button');
+      await sleep(1500); // progress flush and the like would have fired by now
       const calls = await page.eval(`window.__calls.filter(u => /\\/__[a-z]/.test(new URL(u, location.href).pathname))`);
       assert.deepEqual(calls, [], 'no requests to the Mac');
     },

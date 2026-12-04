@@ -2,8 +2,8 @@
 //
 // Builds the app into a temporary folder, serves it with `vite preview` on a free port and runs
 // every tests/e2e/*.test.mjs in headless Chrome (always --mute-audio) through tests/e2e/cdp.mjs.
-// Nothing touches the repository's .data/ or .teacher/: preview has no dev-server stores (the app
-// falls back to this throwaway Chrome profile's localStorage) and TEACHER_DIR points at the temp dir.
+// Nothing touches the repository's .data/: preview has no dev-server stores (the app
+// falls back to this throwaway Chrome profile's localStorage).
 //
 // A test file exports `tests = [{name, run: async ctx => …}]`; ctx = {base, page(viewport), assert,
 // sleep, catalog}. Pages opened with ctx.page() are checked for console errors after each test.
@@ -25,7 +25,7 @@ const TMP_ROOT = process.env.E2E_TMP || tmpdir();
 mkdirSync(TMP_ROOT, {recursive: true});
 const tmp = mkdtempSync(join(TMP_ROOT, 'pp-e2e-'));
 const outDir = join(tmp, 'dist');
-const env = {...process.env, TEACHER_DIR: join(tmp, 'teacher'), BROWSER: 'none'};
+const env = {...process.env, BROWSER: 'none'};
 const VITE = join(ROOT, 'node_modules/vite/bin/vite.js');
 
 // Errors that say nothing about the app (no network in a sandbox, fonts CDN hiccups).
