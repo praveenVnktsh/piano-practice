@@ -10,9 +10,11 @@ import {createNav, createToast} from './sidebar.js';
 import {mountSettingsExtras} from './settings-extras.js';
 import {createImportDialog} from './import-dialog.js';
 import {mountPieces} from './pieces.js';
+import {mountPiecePage} from './piece-page.js';
 import {initTheme} from './theme.js';
 import {el, icon} from './dom.js';
 import {startProgressTracking, getProgress, CHANGE_EVENT} from '../progress/store.js';
+import {startProfileTracking} from '../course/profile-store.js';
 import {installHelp} from '../help/index.js';
 import {aidsFor, isBeginnerPiece, studentIsBeginner} from '../curriculum/aids.js';
 import {startOnboarding} from '../onboarding/index.js';
@@ -42,6 +44,7 @@ export async function startApp() {
 
   const player = createPlayer(root);
   startProgressTracking();
+  startProfileTracking(); // the skill profile learns from every session (src/course/)
   const toast = createToast(shell);
   const nav = createNav(shell);
   installHelp({shell}); // "?" help overlay (before any view mounts: its key guard runs first)
@@ -176,6 +179,8 @@ export async function startApp() {
   // ───── the views ─────
   const VIEWS = {
     pieces: {title: 'Pieces', place: 'pieces', eyebrow: 'Repertoire', mount: (m, node, head) => mountPieces(node, {library, head})},
+    // One piece: its facts, Play, Working on (the player's ← back returns here when opened from it).
+    piece: {title: 'Piece', place: 'pieces', parent: ['#/pieces', 'Pieces'], mount: (m, node, head, route) => mountPiecePage(node, {library, id: route.id, head})},
   };
   const host = createViewHost(root);
 
@@ -185,14 +190,12 @@ export async function startApp() {
     const token = ++routeToken;
     // The old places (#/, #/today, #/exercises, …) are Pieces now: show the address that says so.
     if (route.name === 'pieces' && location.hash !== '#/pieces') { navigate('#/pieces', {replace: true}); return; }
-    // The piece page (#/piece/<id>) arrives with Stage 2 of the piece-first plan; until then the
-    // piece opens straight in the player.
-    if (route.name === 'piece') { navigate(playHref(route.id), {replace: true}); return; }
     const cameFrom = prevHash;
     prevHash = location.hash || '#/';
     const view = VIEWS[route.name];
     if (view) {
-      const key = route.arg ? `${route.name}/${route.arg}` : route.name;
+      const arg = route.arg ?? route.id;
+      const key = arg ? `${route.name}/${arg}` : route.name;
       if (host.showing !== key) player.stop();
       shell.dataset.route = 'place';
       document.documentElement.dataset.route = 'place';

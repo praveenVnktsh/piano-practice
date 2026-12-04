@@ -13,7 +13,7 @@ export const tests = [
       await waitForRoute(page, '#/pieces');
       await page.waitFor(`document.querySelector('.pc-row')`, {what: 'a piece in the list'});
       const id = await page.eval(`document.querySelector('.pc-work').dataset.id`);
-      await page.click('.pc-row');
+      await page.click('.pc-work .pc-play'); // ▶ (the row itself opens the piece page)
       await waitForRoute(page, '#/play/');
       await waitForSong(page);
       assert.equal((await state(page)).songId, id);

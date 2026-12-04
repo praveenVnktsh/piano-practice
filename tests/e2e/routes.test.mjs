@@ -1,6 +1,6 @@
 // The routes at desktop, iPad portrait and phone sizes (src/app/router.js): the menu is Pieces ·
-// Settings, every old place opens Pieces, #/piece/<id> opens the piece (in the player until the
-// piece page exists), Settings opens over Pieces; no horizontal overflow, no console errors.
+// Settings, every old place opens Pieces, #/piece/<id> opens the piece page, Settings opens over
+// Pieces; no horizontal overflow, no console errors.
 import {OLD_PLACES, VIEWPORTS, describeViewport, overflow, waitForRoute, waitForSong} from './helpers.mjs';
 
 export const tests = Object.entries(VIEWPORTS).map(([label, viewport]) => ({
@@ -33,10 +33,12 @@ export const tests = Object.entries(VIEWPORTS).map(([label, viewport]) => ({
       await waitForRoute(page, '#/pieces');
     }
 
-    // The piece page opens the piece (Stage 1: straight in the player); the player and a generated piece.
+    // The piece page, the player and a generated piece.
     const id = catalog.songs[0].id;
     await page.eval(`location.hash = ${JSON.stringify('#/piece/' + encodeURIComponent(id))}`);
-    await page.waitFor(`location.hash === ${JSON.stringify('#/play/' + encodeURIComponent(id))}`, {what: '#/piece/<id> → #/play/<id>'});
+    await page.waitFor(`!!document.querySelector('.pp .pp-fact') && document.querySelector('.view-host:not([hidden]) .page-title').textContent !== 'Piece'`, {what: 'the piece page with its facts'});
+    await check('#/piece/<id>');
+    await page.eval(`location.hash = ${JSON.stringify('#/play/' + encodeURIComponent(id))}`);
     await waitForRoute(page, '#/play/');
     await waitForSong(page);
     await check('#/play/<id>');

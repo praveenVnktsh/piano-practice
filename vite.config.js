@@ -7,6 +7,7 @@ import {backup} from './backup/plugin.js';
 import {recordings} from './recordings/plugin.js';
 import {errorLog} from './error-log/plugin.js';
 import {collectionsStore} from './src/collections/plugin.js';
+import {course} from './course/plugin.js';
 import {pwa} from './src/pwa/plugin.js';
 import {readFileSync, rmSync} from 'node:fs';
 import {execSync} from 'node:child_process';
@@ -47,11 +48,12 @@ export default defineConfig({
   // progressStore saves practice progress to .data/progress.json (dev server only).
   // recordings keeps recorded takes and mock-exam sheets in .data/recordings (dev server only; RECORDINGS_DIR overrides).
   // collectionsStore keeps Working on (`favourites`) and collections (setlists) in .data/collections.json (dev server only).
+  // course keeps the skill profile in .data/skills.json at /__course/skills (dev server only; COURSE_DATA_DIR overrides).
   // backup exports/restores .data and imported scores at /__backup (dev server only).
   // errorLog appends browser errors (window error / unhandledrejection) to .data/errors.log at /__errors
   //   (dev server only; ERRORS_DIR overrides; `node tools/errors.mjs` lists them).
   // pwa writes the offline cache's service worker (dist/sw.js; /sw.js in dev, see src/pwa/sw-register.js).
-  plugins: [midiRelay(), songStore(), progressStore(), collectionsStore(), recordings(), backup(), errorLog(), pwa(), excludeLocalSongs(), ...(process.env.ANNOTATE ? [annotate()] : [])],
+  plugins: [midiRelay(), songStore(), progressStore(), collectionsStore(), course(), recordings(), backup(), errorLog(), pwa(), excludeLocalSongs(), ...(process.env.ANNOTATE ? [annotate()] : [])],
   build: {
     outDir: 'dist',
     emptyOutDir: true,

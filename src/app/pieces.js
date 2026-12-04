@@ -4,11 +4,11 @@
 // own order (drag the grip, or ↑ ↓). Then every bundled and private piece, then "Your songs" (the
 // scores the student imported), each with Remove. A search box narrows everything at once.
 //
-// Each row opens the piece's page (pieceHref; Stage 2 — until then the shell sends it on to the
-// player) and has a ▶ that opens the whole piece in the player straight away, plus the ＋ / ✓
-// Working on toggle. Repertoire status (learning / secure / polished / maintained,
-// src/progress/mastery.js) is set in small caps beside each piece. At the foot: the "Piano & iPad"
-// card on the Mac (src/app/ipad-link.js) and the Add-to-Home-Screen hint on an iPad.
+// Each row opens the piece's page (pieceHref, src/app/piece-page.js) and has a ▶ that opens the
+// whole piece in the player straight away, plus the ＋ / ✓ Working on toggle. Repertoire status
+// (learning / secure / polished / maintained, src/progress/mastery.js) is set in small caps beside
+// each piece. At the foot: the "Piano & iPad" card on the Mac (src/app/ipad-link.js) and the
+// Add-to-Home-Screen hint on an iPad.
 // mountPieces(container, {library, head}) → {destroy()}.
 import './pieces.css';
 import {el, icon, fold, DIFFICULTY, ago} from './dom.js';

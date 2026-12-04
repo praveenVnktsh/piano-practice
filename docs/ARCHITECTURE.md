@@ -70,8 +70,11 @@ keeps the existing element IDs (`#um-*`, `#sec-*`, `#settings`, …).
 ### Routing (`src/app/router.js`)
 The menu is **Pieces · Settings** (docs/ROADMAP.md, Phase 20). Routes:
 - `#/pieces` — Pieces, the home: `mountPieces(container, {library, head})` from `src/app/pieces.js`.
-- `#/piece/<id>` (`pieceHref(id)`) — the piece page (Stage 2). Until it exists the shell
-  replaces it with `#/play/<id>`.
+- `#/piece/<id>` (`pieceHref(id)`) — the piece page: `mountPiecePage(container, {library, id})`
+  from `src/app/piece-page.js` → `{destroy, title, courseSlot, courseButton}`; facts from
+  `pieceFacts(song, entry)` (`src/app/piece-facts.mjs`, pure) on a song loaded off-screen with
+  `loadSong`. Unknown id → toast + `#/pieces`. Play leaves a return target, so the player's ←
+  comes back to the page.
 - `#/play/<id>` (`playHref(id)`) — the player, full width. Exercise ids start with `ex:`,
   sight-reading pieces with `sr:`.
 - Everything else — `#/`, and the old places `#/today`, `#/exercises`, `#/progress`,
