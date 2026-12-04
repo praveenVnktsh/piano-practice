@@ -12,9 +12,10 @@ import {mountPianoHint} from '../relay/piano-hint.js';
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]);
 
 export function mountDiagnostics(root, {piano, midiAccess, latencyMs, openSettings = () => {}, closeSettings = () => {}} = {}) {
-  const settings = root.querySelector('#settings');
+  // The settings sheet sits outside the player (index.html) so it opens from Pieces too.
+  const settings = root.querySelector('#settings') || document.getElementById('settings');
   const anchor = settings?.querySelector('.shortcuts');
-  if (!settings || root.querySelector('#diag')) return null;
+  if (!settings || document.getElementById('diag')) return null;
 
   const group = document.createElement('section');
   group.className = 'set-group';
@@ -94,7 +95,7 @@ export function mountDiagnostics(root, {piano, midiAccess, latencyMs, openSettin
     seq++;
     modal.hidden = true;
     openSettings();
-    const back = root.querySelector('#diag-open');
+    const back = settings.querySelector('#diag-open');
     (back?.getClientRects().length ? back : opener)?.focus?.({preventScroll: true});
   }
   modal.addEventListener('keydown', e => {
@@ -111,6 +112,6 @@ export function mountDiagnostics(root, {piano, midiAccess, latencyMs, openSettin
   $('#diag-close').onclick = close;
   $('#diag-copy').onclick = () => { copy(); };
   $('#diag-refresh').onclick = () => { refresh().catch(() => {}); };
-  root.querySelector('#diag-open').onclick = open;
+  settings.querySelector('#diag-open').onclick = open;
   return {open, close, refresh, get text() { return text; }};
 }

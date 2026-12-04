@@ -95,7 +95,8 @@ function migrateSettings() {
 //   const player = createPlayer(document.getElementById('player'));
 //   player.load(entry, loadSong(source));
 export function createPlayer(root) {
-  const q = s => root.querySelector(s);
+  // The settings sheet (#settings) sits outside the player so it opens from Pieces too: ids fall back to the document.
+  const q = s => root.querySelector(s) || (/^#[\w-]+$/.test(s) ? document.getElementById(s.slice(1)) : null);
   migrateSettings();
   const piano = createPiano(() => setStatus('Audio unavailable · tap Listen to try again'));
   const tone = piano.tone;
@@ -2596,6 +2597,8 @@ export function createPlayer(root) {
     listen() { if (song && !playing) { if (practicing) stopAll(); intent = 'listen'; save({intent}); startListen(); } return getState(); },
     practice() { if (song) { intent = 'practice'; save({intent}); startPractice(); } return getState(); },
     stop() { stopPublic(); return getState(); },
+    // Settings from the navigation (src/app/sidebar.js), also while the player is hidden.
+    openSettings() { closePopovers(); showControlKey(); settingsFocus.open(); settingsModal.hidden = false; settingsFocus.focusFirst(); },
   };
 
   return {

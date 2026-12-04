@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
-import {parseRoute} from '../src/app/router.js';
 import {mountRhythmTrainer} from '../src/rhythm/view.js';
 import {mountTheory, mountTheoryLesson, loadTheory} from '../src/theory/view.js';
 import {mountEarTrainer} from '../src/ear/view.js';
@@ -10,19 +9,6 @@ import {LESSONS} from '../src/theory/lessons.js';
 
 const note = (n, time) => window.dispatchEvent(new CustomEvent('piano:note', {detail: {note: n, velocity: 80, source: 'midi', time: time ?? performance.now()}}));
 const click = el => el.dispatchEvent(new MouseEvent('click', {bubbles: true}));
-
-describe('routes', () => {
-  it('parses the new exercise routes', () => {
-    expect(parseRoute('#/exercises/sight-reading')).toEqual({name: 'sight-reading'});
-    expect(parseRoute('#/exercises/rhythm')).toEqual({name: 'rhythm'});
-    expect(parseRoute('#/exercises/theory')).toEqual({name: 'theory'});
-    expect(parseRoute('#/exercises/theory/intervals')).toEqual({name: 'theory-lesson', arg: 'intervals'});
-    expect(parseRoute('#/exercises/theory/intervals/')).toEqual({name: 'theory-lesson', arg: 'intervals'});
-    expect(parseRoute('#/exercises/ear')).toEqual({name: 'ear'});
-    expect(parseRoute('#/play/sr%3Agrade-1%3A5')).toEqual({name: 'play', id: 'sr:grade-1:5'});
-    expect(parseRoute('#/exercises/theory/Bad Id')).toEqual({name: 'today'});
-  });
-});
 
 describe('exercise views', () => {
   let results, view;

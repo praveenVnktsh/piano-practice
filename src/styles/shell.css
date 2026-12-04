@@ -58,6 +58,8 @@ svg.ln-icon { width: 24px; height: 24px; fill: none; stroke: currentColor; strok
   transition: height var(--dur) var(--ease);
 }
 .nav-link[aria-current="page"]::before { height: 34px; }
+/* Settings is a button (it opens the settings sheet), dressed like the links. */
+button.nav-link { width: 100%; border: 0; background: none; font: inherit; cursor: pointer; }
 
 .nav-foot { margin-top: auto; display: grid; justify-items: center; padding: 0 8px; }
 .nav-theme {
@@ -98,7 +100,7 @@ svg.ln-icon { width: 24px; height: 24px; fill: none; stroke: currentColor; strok
     box-shadow: 0 -8px 24px -18px rgba(40, 30, 15, .35);
   }
   .nav-mark, .nav-foot { display: none; }
-  .nav-links { flex: 1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; }
+  .nav-links { flex: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; }
   .nav-link { min-height: 60px; gap: 4px; padding: 6px 2px; }
   .nav-link .nav-icon { width: 23px; height: 23px; }
   .nav-label { font-size: 12.5px; }

@@ -8,7 +8,6 @@ import {
 import {art, handsSvg, keyboardSvg} from '../src/lessons/art.js';
 import {engrave} from '../src/theory/engrave.js';
 import {mountLesson, mountLessons, loadLessons, STORE_KEY} from '../src/lessons/view.js';
-import {parseRoute} from '../src/app/router.js';
 import {aidsFor, isBeginnerPiece, studentIsBeginner} from '../src/curriculum/aids.js';
 import {curriculum} from '../src/curriculum/levels.js';
 import {appendEvents, emptyDoc, sanitizeEvent, skillOf, isSkillLevel} from '../src/progress/model.js';
@@ -203,14 +202,6 @@ describe('beginner score aids', () => {
     expect(aidsFor({id: 'hot-cross-buns', grade: 0}, {beginner: true})).toEqual({names: true, large: true});
     expect(aidsFor({id: 'hot-cross-buns', grade: 0}, {beginner: false})).toBeNull();
     expect(aidsFor({id: 'minuet-in-g', grade: 1}, {beginner: true})).toBeNull();
-  });
-});
-
-describe('routes', () => {
-  it('the lessons live under Exercises', () => {
-    expect(parseRoute('#/exercises/lessons')).toEqual({name: 'lessons'});
-    expect(parseRoute('#/exercises/lessons/middle-c')).toEqual({name: 'lesson', arg: 'middle-c'});
-    expect(parseRoute('#/exercises/lessons/Bad Id')).toEqual({name: 'today'});
   });
 });
 

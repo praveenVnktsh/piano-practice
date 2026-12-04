@@ -1,22 +1,52 @@
-// Every place and the player at desktop, iPad portrait and phone sizes:
-// renders, no horizontal overflow, no console errors.
-import {PLACES, VIEWPORTS, describeViewport, overflow, waitForRoute, waitForSong} from './helpers.mjs';
+// The routes at desktop, iPad portrait and phone sizes (src/app/router.js): the menu is Pieces ·
+// Settings, every old place opens Pieces, #/piece/<id> opens the piece (in the player until the
+// piece page exists), Settings opens over Pieces; no horizontal overflow, no console errors.
+import {OLD_PLACES, VIEWPORTS, describeViewport, overflow, waitForRoute, waitForSong} from './helpers.mjs';
 
 export const tests = Object.entries(VIEWPORTS).map(([label, viewport]) => ({
-  name: `every route at ${label} ${describeViewport(viewport)}`,
+  name: `routes at ${label} ${describeViewport(viewport)}`,
   timeout: 150000,
   async run({base, page: open, assert, catalog}) {
     const page = await open(viewport);
-    await page.goto(base + '#/today', {settle: 300});
-    const routes = [...PLACES, '#/play/' + encodeURIComponent(catalog.songs[0].id), '#/play/' + encodeURIComponent('sr:grade-2:4821')];
+    await page.goto(base + '#/pieces', {settle: 300});
+    await waitForRoute(page, '#/pieces');
     const problems = [];
-    for (const hash of routes) {
+    const check = async hash => { const bad = await overflow(page); if (bad.length) problems.push(`${hash}: ${bad.join('; ')}`); };
+
+    // The menu: Pieces and Settings, nothing more.
+    assert.deepEqual(await page.eval(`[...document.querySelectorAll('.nav .nav-link')].map(a => a.textContent.trim())`), ['Pieces', 'Settings']);
+    await check('#/pieces');
+
+    // Settings opens from the menu over Pieces, with its own rows and the shell's (help, backup).
+    await page.click('.nav-settings');
+    await page.waitFor(`!document.getElementById('settings').hidden`, {what: 'Settings open over Pieces'});
+    assert.ok(await page.eval(`!!document.querySelector('#settings [data-sound]') && !!document.querySelector('#settings #diag-open') && !!document.querySelector('#settings .bk')`),
+      'sound, diagnostics and backup rows are in Settings');
+    await check('#/pieces + Settings');
+    await page.click('#settings-close');
+    await page.waitFor(`document.getElementById('settings').hidden`, {what: 'Settings closed'});
+
+    // Every old place is Pieces now, with the address to match.
+    for (const hash of OLD_PLACES) {
+      await page.eval(`location.hash = ${JSON.stringify(hash)}`);
+      await page.waitFor(`location.hash === '#/pieces'`, {what: `${hash} → #/pieces`});
+      await waitForRoute(page, '#/pieces');
+    }
+
+    // The piece page opens the piece (Stage 1: straight in the player); the player and a generated piece.
+    const id = catalog.songs[0].id;
+    await page.eval(`location.hash = ${JSON.stringify('#/piece/' + encodeURIComponent(id))}`);
+    await page.waitFor(`location.hash === ${JSON.stringify('#/play/' + encodeURIComponent(id))}`, {what: '#/piece/<id> → #/play/<id>'});
+    await waitForRoute(page, '#/play/');
+    await waitForSong(page);
+    await check('#/play/<id>');
+    for (const hash of ['#/play/' + encodeURIComponent('sr:grade-2:4821')]) {
       await page.eval(`location.hash = ${JSON.stringify(hash)}`);
       await waitForRoute(page, hash);
-      if (hash.startsWith('#/play/')) await waitForSong(page);
+      await page.waitFor(`window.pianoPlayer.getState().songId === 'sr:grade-2:4821'`, {what: 'a sight-reading piece', timeout: 30000});
+      await waitForSong(page);
       await new Promise(r => setTimeout(r, 400)); // let fonts and late layout settle
-      const bad = await overflow(page);
-      if (bad.length) problems.push(`${hash}: ${bad.join('; ')}`);
+      await check(hash);
     }
     assert.deepEqual(problems, [], 'horizontal overflow');
   },
